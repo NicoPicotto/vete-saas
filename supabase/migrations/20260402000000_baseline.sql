@@ -12,7 +12,8 @@
 -- =============================================
 -- EXTENSIONES
 -- =============================================
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- Los IDs usan gen_random_uuid() (nativo de Postgres 13+): no requiere la extensión uuid-ossp,
+-- que en Supabase cloud vive en el esquema `extensions` y no está en el search_path de las migraciones.
 
 
 -- =============================================
@@ -61,7 +62,7 @@ CREATE TRIGGER update_clinicas_updated_at
 -- TABLA: clientes
 -- =============================================
 CREATE TABLE public.clientes (
-  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id         UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   nombre          VARCHAR(100) NOT NULL,
   apellido        VARCHAR(100) NOT NULL,
@@ -92,7 +93,7 @@ CREATE TRIGGER update_clientes_updated_at
 -- TABLA: mascotas
 -- =============================================
 CREATE TABLE public.mascotas (
-  id                    UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id               UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   cliente_id            UUID NOT NULL REFERENCES public.clientes(id) ON DELETE CASCADE,
   nombre                VARCHAR(100) NOT NULL,
@@ -122,7 +123,7 @@ CREATE TRIGGER update_mascotas_updated_at
 -- TABLA: historia_clinica
 -- =============================================
 CREATE TABLE public.historia_clinica (
-  id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id          UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   mascota_id       UUID NOT NULL REFERENCES public.mascotas(id) ON DELETE CASCADE,
   fecha            TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -153,7 +154,7 @@ CREATE TRIGGER update_historia_clinica_updated_at
 -- TABLA: items_pago
 -- =============================================
 CREATE TABLE public.items_pago (
-  id                  UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id             UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   cliente_id          UUID REFERENCES public.clientes(id) ON DELETE CASCADE,
   historia_clinica_id UUID REFERENCES public.historia_clinica(id) ON DELETE SET NULL,
@@ -187,7 +188,7 @@ CREATE TRIGGER update_items_pago_updated_at
 -- TABLA: productos
 -- =============================================
 CREATE TABLE public.productos (
-  id                  UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id             UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   nombre              VARCHAR(200) NOT NULL,
   categoria           VARCHAR(20) NOT NULL CHECK (categoria IN ('PetShop', 'Farmacia', 'Medicina')),
@@ -222,7 +223,7 @@ CREATE TRIGGER update_productos_updated_at
 -- TABLA: ventas
 -- =============================================
 CREATE TABLE public.ventas (
-  id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id      UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   cliente_id   UUID REFERENCES public.clientes(id) ON DELETE RESTRICT,
   fecha        TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -266,7 +267,7 @@ ALTER TABLE public.items_pago
 -- TABLA: venta_items
 -- =============================================
 CREATE TABLE public.venta_items (
-  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id         UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   venta_id        UUID NOT NULL REFERENCES public.ventas(id) ON DELETE CASCADE,
   producto_id     UUID NOT NULL REFERENCES public.productos(id) ON DELETE RESTRICT,
@@ -289,7 +290,7 @@ COMMENT ON COLUMN public.venta_items.subtotal IS 'cantidad * precio_unitario';
 -- TABLA: recordatorios
 -- =============================================
 CREATE TABLE public.recordatorios (
-  id                      UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id                 UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   historia_clinica_id     UUID REFERENCES public.historia_clinica(id) ON DELETE SET NULL,
   mascota_id              UUID NOT NULL REFERENCES public.mascotas(id) ON DELETE CASCADE,
