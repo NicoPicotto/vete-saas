@@ -1,4 +1,6 @@
 import { supabase, getUserId } from '@/lib/supabase';
+import { fechaToInput, parseFechaDB } from '@/lib/utils';
+import { deleteArchivosDeConsultas, getConsultaIdsDeMascotas } from '@/services/storage.service';
 import type { Mascota, MascotaFormData } from '@/lib/types';
 
 // Tipo para la tabla de Supabase (snake_case)
@@ -23,7 +25,7 @@ const dbToMascota = (db: MascotaDB): Mascota => ({
   nombre: db.nombre,
   especie: db.especie as Mascota['especie'],
   raza: db.raza,
-  fechaNacimiento: db.fecha_nacimiento ? new Date(db.fecha_nacimiento) : undefined,
+  fechaNacimiento: db.fecha_nacimiento ? parseFechaDB(db.fecha_nacimiento) : undefined,
   sexo: db.sexo as Mascota['sexo'],
   estado: db.estado as Mascota['estado'],
   otrasCaracteristicas: db.otras_caracteristicas || undefined,
@@ -35,7 +37,7 @@ const mascotaToDb = (mascota: MascotaFormData) => ({
   nombre: mascota.nombre,
   especie: mascota.especie,
   raza: mascota.raza,
-  fecha_nacimiento: mascota.fechaNacimiento?.toISOString().split('T')[0] || null,
+  fecha_nacimiento: mascota.fechaNacimiento ? fechaToInput(mascota.fechaNacimiento) : null,
   sexo: mascota.sexo,
   estado: mascota.estado,
   otras_caracteristicas: mascota.otrasCaracteristicas || null,
@@ -135,6 +137,9 @@ export const updateMascota = async (id: string, mascotaData: MascotaFormData): P
  * Eliminar una mascota
  */
 export const deleteMascota = async (id: string): Promise<void> => {
+  // Las consultas se borran en cascada; sus archivos en Storage hay que borrarlos aparte
+  const consultaIds = await getConsultaIdsDeMascotas([id]);
+
   const { error } = await supabase
     .from('mascotas')
     .delete()
@@ -143,4 +148,6 @@ export const deleteMascota = async (id: string): Promise<void> => {
   if (error) {
     throw new Error(`Error al eliminar mascota: ${error.message}`);
   }
+
+  await deleteArchivosDeConsultas(consultaIds);
 };

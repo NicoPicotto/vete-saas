@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CreditCard, CheckCircle2, Clock, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -36,11 +36,24 @@ const PLANS = [
 
 export default function BillingView() {
    const [searchParams] = useSearchParams();
-   const { subscription, isTrialActive, trialDaysLeft, isLoading } =
+   const { subscription, isTrialActive, trialDaysLeft, isLoading, refetch } =
       useSubscription();
    const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
    const paymentStatus = searchParams.get("status");
+
+   // Al volver de MercadoPago, el webhook puede tardar unos segundos en acreditar:
+   // reconsultamos la suscripción durante ~30s para mostrar el estado actualizado.
+   useEffect(() => {
+      if (paymentStatus !== "success") return;
+      let intentos = 0;
+      const id = setInterval(() => {
+         intentos += 1;
+         refetch();
+         if (intentos >= 10) clearInterval(id);
+      }, 3000);
+      return () => clearInterval(id);
+   }, [paymentStatus, refetch]);
 
    async function handleSelectPlan(plan: "mensual" | "anual") {
       setLoadingPlan(plan);
@@ -164,6 +177,11 @@ export default function BillingView() {
             {/* Planes */}
             <div className='space-y-3'>
                <h2 className='font-semibold'>Elegí tu plan</h2>
+               <p className='text-sm text-muted-foreground'>
+                  Los planes no se renuevan solos. Si pagás antes de que termine tu
+                  período o tu prueba, el tiempo nuevo se suma al final: no perdés
+                  ningún día.
+               </p>
                <div className='grid gap-4 sm:grid-cols-2'>
                   {PLANS.map((plan) => (
                      <Card

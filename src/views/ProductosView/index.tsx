@@ -150,7 +150,7 @@ export default function ProductosView() {
           <h1 className="text-3xl font-bold">Productos</h1>
           <p className="text-muted-foreground">Gestión de inventario y stock</p>
         </div>
-        <Button
+        <Button data-tour="productos-nuevo"
           onClick={handleCreateProducto}
           disabled={createProductoMutation.isPending}
         >
@@ -190,7 +190,7 @@ export default function ProductosView() {
           </div>
           <div className="relative mt-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
+            <Input data-tour="productos-buscar"
               placeholder="Buscar por nombre o SKU..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -213,7 +213,7 @@ export default function ProductosView() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table data-tour="productos-tabla">
                 <TableHeader>
                   <TableRow>
                     <TableHead>SKU</TableHead>

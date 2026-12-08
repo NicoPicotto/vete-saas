@@ -53,11 +53,24 @@ export function useSubscription() {
     ? Math.ceil((subscription!.trialEndsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
     : 0;
 
+  // Días que faltan para que la clínica pierda el acceso (trial o plan pago).
+  // MercadoPago no renueva solo: esto alimenta el aviso de vencimiento del layout.
+  const accesoHasta = !hasAccess
+    ? null
+    : subscription!.status === 'activa'
+      ? subscription!.currentPeriodEnd
+      : subscription!.trialEndsAt;
+  const diasParaVencer = accesoHasta
+    ? Math.ceil((accesoHasta.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+    : null;
+
   return {
     ...query,
     subscription,
     hasAccess,
     isTrialActive,
     trialDaysLeft,
+    accesoHasta,
+    diasParaVencer,
   };
 }

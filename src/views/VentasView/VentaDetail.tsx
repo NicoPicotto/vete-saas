@@ -34,7 +34,8 @@ export default function VentaDetail() {
   const deleteVentaMutation = useDeleteVenta();
 
   // Helper para obtener nombre de producto por ID
-  const getProductoNombre = (productoId: string) => {
+  const getProductoNombre = (productoId?: string) => {
+    if (!productoId) return null;
     const producto = productos.find((p) => p.id === productoId);
     return producto ? producto.nombre : `Producto #${productoId.slice(0, 8)}...`;
   };
@@ -134,6 +135,12 @@ export default function VentaDetail() {
               <p className="text-sm text-muted-foreground">Total</p>
               <p className="text-2xl font-bold">${venta.total}</p>
             </div>
+            {venta.descuento > 0 && (
+              <div>
+                <p className="text-sm text-muted-foreground">Descuento aplicado</p>
+                <p className="font-medium text-emerald-700">-${venta.descuento}</p>
+              </div>
+            )}
             <div>
               <p className="text-sm text-muted-foreground">Método de Pago</p>
               <p className="font-medium">
@@ -229,7 +236,9 @@ export default function VentaDetail() {
                   {venta.items.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">
-                        {getProductoNombre(item.productoId)}
+                        {item.productoId
+                          ? getProductoNombre(item.productoId)
+                          : (item.nombre ?? 'Ítem personalizado')}
                       </TableCell>
                       <TableCell className="text-right">${item.precioUnitario}</TableCell>
                       <TableCell className="text-center">{item.cantidad}</TableCell>
@@ -238,6 +247,16 @@ export default function VentaDetail() {
                       </TableCell>
                     </TableRow>
                   ))}
+                  {venta.descuento > 0 && (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-right text-emerald-700 font-medium">
+                        Descuento:
+                      </TableCell>
+                      <TableCell className="text-right text-emerald-700 font-medium">
+                        -${venta.descuento}
+                      </TableCell>
+                    </TableRow>
+                  )}
                   <TableRow>
                     <TableCell colSpan={3} className="text-right font-bold">
                       TOTAL:

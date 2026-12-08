@@ -131,3 +131,30 @@ export const deleteAllArchivosHistoriaClinica = async (
     console.error('Error al procesar eliminación de archivos:', err);
   }
 };
+
+/**
+ * Eliminar los archivos adjuntos de varias consultas (al borrar una mascota o un cliente,
+ * las consultas se borran en cascada en la base pero sus archivos en Storage no).
+ * Llamar DESPUÉS de borrar en la base: si el borrado falla, los archivos quedan intactos.
+ */
+export const deleteArchivosDeConsultas = async (consultaIds: string[]): Promise<void> => {
+  if (consultaIds.length === 0) return;
+  const userId = await getUserId();
+  await Promise.all(consultaIds.map((id) => deleteAllArchivosHistoriaClinica(userId, id)));
+};
+
+/** IDs de las consultas de un conjunto de mascotas (para limpiar sus archivos) */
+export const getConsultaIdsDeMascotas = async (mascotaIds: string[]): Promise<string[]> => {
+  if (mascotaIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from('historia_clinica')
+    .select('id')
+    .in('mascota_id', mascotaIds)
+    .not('archivo_adjunto', 'is', null);
+
+  if (error) {
+    console.error('Error al buscar consultas con archivos:', error.message);
+    return [];
+  }
+  return (data ?? []).map((c) => c.id as string);
+};

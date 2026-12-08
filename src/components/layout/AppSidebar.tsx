@@ -8,6 +8,7 @@ import {
    Package,
    ShoppingCart,
    CalendarClock,
+   MessageSquare,
    LogOut,
    Settings,
 } from "lucide-react";
@@ -41,6 +42,7 @@ const navigation: NavItem[] = [
    { title: "Pagos", href: "/pagos", icon: CreditCard },
    { title: "Turnos", href: "/turnos", icon: CalendarClock },
    { title: "Recordatorios", href: "/recordatorios", icon: Bell },
+   { title: "Mensajes Rápidos", href: "/mensajes-rapidos", icon: MessageSquare },
 ];
 
 export function AppSidebar() {
@@ -77,7 +79,10 @@ export function AppSidebar() {
                         return (
                            <SidebarMenuItem key={item.title}>
                               <SidebarMenuButton asChild isActive={isActive}>
-                                 <Link to={item.href}>
+                                 <Link
+                                    to={item.href}
+                                    data-tour={`nav-${item.href === '/' ? 'dashboard' : item.href.slice(1)}`}
+                                 >
                                     <Icon />
                                     <span>{item.title}</span>
                                  </Link>
@@ -97,7 +102,7 @@ export function AppSidebar() {
                   isActive={location.pathname === '/configuracion'}
                   className='text-muted-foreground'
                >
-                  <Link to='/configuracion'>
+                  <Link to='/configuracion' data-tour='nav-configuracion'>
                      <Settings className='h-4 w-4' />
                      <span>Configuración</span>
                   </Link>
@@ -107,7 +112,7 @@ export function AppSidebar() {
                   isActive={location.pathname === '/billing'}
                   className='text-muted-foreground'
                >
-                  <Link to='/billing'>
+                  <Link to='/billing' data-tour='nav-billing'>
                      <CreditCard className='h-4 w-4' />
                      <span>Suscripción</span>
                   </Link>

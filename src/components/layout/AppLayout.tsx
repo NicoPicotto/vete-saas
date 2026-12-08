@@ -3,6 +3,8 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import { AppSidebar } from './AppSidebar';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useClinica } from '@/hooks/useClinica';
+import { SubscriptionBanner } from './SubscriptionBanner';
+import { AyudaButton, TourManager } from '@/components/tour/TourManager';
 
 const root = document.documentElement;
 
@@ -40,10 +42,13 @@ export default function AppLayout() {
           <header className="flex items-center h-14 px-4 border-b gap-2">
             <SidebarTrigger />
             <div className="flex-1" />
+            <AyudaButton />
           </header>
+          <SubscriptionBanner />
           <div className="flex-1 overflow-y-auto p-6">
             <Outlet />
           </div>
+          <TourManager />
         </main>
       </div>
     </SidebarProvider>

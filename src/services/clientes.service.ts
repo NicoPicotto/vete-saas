@@ -1,5 +1,6 @@
 import { supabase, getUserId } from '@/lib/supabase';
 import type { Cliente, ClienteFormData } from '@/lib/types';
+import { deleteArchivosDeConsultas, getConsultaIdsDeMascotas } from '@/services/storage.service';
 
 // Tipo para la tabla de Supabase (snake_case)
 interface ClienteDB {
@@ -116,12 +117,22 @@ export const updateCliente = async (id: string, clienteData: ClienteFormData): P
  * Eliminar un cliente
  */
 export const deleteCliente = async (id: string): Promise<void> => {
+  // Mascotas y consultas se borran en cascada; sus archivos en Storage hay que borrarlos aparte
+  const { data: mascotas } = await supabase.from('mascotas').select('id').eq('cliente_id', id);
+  const consultaIds = await getConsultaIdsDeMascotas((mascotas ?? []).map((m) => m.id as string));
+
   const { error } = await supabase
     .from('clientes')
     .delete()
     .eq('id', id);
 
   if (error) {
+    // 23503: el cliente tiene ventas registradas (ventas.cliente_id es ON DELETE RESTRICT)
+    if (error.code === '23503') {
+      throw new Error('No se puede eliminar el cliente porque tiene ventas registradas. Eliminá primero sus ventas.');
+    }
     throw new Error(`Error al eliminar cliente: ${error.message}`);
   }
+
+  await deleteArchivosDeConsultas(consultaIds);
 };

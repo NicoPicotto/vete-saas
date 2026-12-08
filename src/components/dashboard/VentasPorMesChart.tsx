@@ -58,7 +58,7 @@ export default function VentasPorMesChart({ ventas }: Props) {
               labelStyle={{ fontWeight: 600 }}
               contentStyle={{ borderRadius: 8, fontSize: 13 }}
             />
-            <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="total" fill="var(--primary)" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </CardContent>

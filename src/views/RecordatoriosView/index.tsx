@@ -285,7 +285,7 @@ const handleDeleteRecordatorio = () => {
             </div>
           ) : (
             <Tabs defaultValue="7dias" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList data-tour="recordatorios-tabs" className="grid w-full grid-cols-3">
                 <TabsTrigger value="7dias">
                   Próximos 7 días
                   {recordatorios7Dias.length > 0 && (

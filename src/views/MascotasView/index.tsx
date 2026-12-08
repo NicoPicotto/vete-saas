@@ -70,7 +70,7 @@ export default function MascotasView() {
           </CardDescription>
           <div className="relative mt-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
+            <Input data-tour="mascotas-buscar"
               placeholder="Buscar por nombre de mascota o dueño..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -94,7 +94,7 @@ export default function MascotasView() {
               </p>
             </div>
           ) : (
-          <Table>
+          <Table data-tour="mascotas-tabla">
             <TableHeader>
               <TableRow>
                 <TableHead>Nombre</TableHead>

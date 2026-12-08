@@ -213,7 +213,8 @@ export type MetodoPago = 'Contado' | 'Débito' | 'Crédito';
 export interface VentaItem {
   id: string;
   ventaId: string;
-  productoId: string;
+  productoId?: string; // NULL para ítems en blanco/personalizados
+  nombre?: string; // Nombre personalizado (solo para ítems en blanco)
   cantidad: number;
   precioUnitario: number; // Snapshot del precio al momento de la venta
   subtotal: number; // cantidad * precioUnitario
@@ -223,7 +224,8 @@ export interface Venta {
   id: string;
   clienteId?: string; // Opcional para ventas al paso
   fecha: Date;
-  total: number; // Total FINAL con recargo incluido (si aplica)
+  total: number; // Total FINAL con recargo incluido y descuento aplicado
+  descuento: number; // Monto de descuento aplicado (0 si no hay)
   metodoPago: MetodoPago; // Método de pago: Contado (sin recargo), Débito (+5%), Crédito (+20%)
   estadoPago: EstadoPago;
   notas?: string;
@@ -236,9 +238,10 @@ export type VentaFormData = Omit<Venta, 'id' | 'fechaCreacion' | 'estadoPago' | 
 
 // Para el formulario de nueva venta (carrito)
 export interface VentaItemInput {
-  productoId: string;
+  productoId?: string; // Opcional: NULL para ítems en blanco/personalizados
+  nombre?: string; // Solo para ítems en blanco (cuando no hay productoId)
   cantidad: number;
-  precioUnitario: number; // Se obtiene del producto
+  precioUnitario: number; // Se obtiene del producto o se ingresa manualmente
 }
 
 export interface VentaFormInput {
@@ -248,6 +251,7 @@ export interface VentaFormInput {
   notas?: string;
   items: VentaItemInput[];
   pagoCompleto?: boolean; // Si está marcado, se registra como pagado al 100%
+  descuento?: number; // Monto de descuento ya calculado (0 si no aplica)
 }
 
 // ============================================
@@ -283,10 +287,29 @@ export interface Clinica {
   direccion?: string;
   telefono?: string;
   colorPrimario?: string; // HEX, ej: #3B82F6 — color de la marca (botones y active states)
+  aliasTransferencia?: string;   // Alias/CBU para transferencias (estado de cuenta)
+  titularTransferencia?: string; // Titular de la cuenta
+  toursVistos: string[];         // Guías (tours) ya vistas — ver src/components/tour/tours.ts
   onboardingCompletado: boolean;
 }
 
-export type ClinicaFormData = Pick<Clinica, 'nombre' | 'direccion' | 'telefono' | 'colorPrimario'>;
+export type ClinicaFormData = Pick<
+  Clinica,
+  'nombre' | 'direccion' | 'telefono' | 'colorPrimario' | 'aliasTransferencia' | 'titularTransferencia'
+>;
+
+// ============================================
+// MENSAJE RÁPIDO
+// ============================================
+export interface MensajeRapido {
+  id: string;
+  titulo: string;
+  contenido: string;
+  fechaCreacion: Date;
+  fechaActualizacion: Date;
+}
+
+export type MensajeRapidoFormData = Pick<MensajeRapido, 'titulo' | 'contenido'>;
 
 // ============================================
 // UTILIDADES

@@ -7,6 +7,9 @@ interface ClinicaDB {
   direccion: string | null;
   telefono: string | null;
   color_primario: string | null;
+  alias_transferencia: string | null;
+  titular_transferencia: string | null;
+  tours_vistos: string[] | null;
   onboarding_completado: boolean;
 }
 
@@ -16,6 +19,9 @@ const dbToClinica = (db: ClinicaDB): Clinica => ({
   direccion: db.direccion || undefined,
   telefono: db.telefono || undefined,
   colorPrimario: db.color_primario || undefined,
+  aliasTransferencia: db.alias_transferencia || undefined,
+  titularTransferencia: db.titular_transferencia || undefined,
+  toursVistos: db.tours_vistos ?? [],
   onboardingCompletado: db.onboarding_completado,
 });
 
@@ -52,6 +58,8 @@ export const updateClinica = async (formData: ClinicaFormData): Promise<Clinica>
       direccion: formData.direccion || null,
       telefono: formData.telefono || null,
       color_primario: formData.colorPrimario || null,
+      alias_transferencia: formData.aliasTransferencia || null,
+      titular_transferencia: formData.titularTransferencia || null,
       onboarding_completado: true,
     })
     .eq('id', userId)
@@ -63,4 +71,21 @@ export const updateClinica = async (formData: ClinicaFormData): Promise<Clinica>
   }
 
   return dbToClinica(data as ClinicaDB);
+};
+
+/**
+ * Guardar la lista de guías (tours) que la clínica ya vio.
+ * Se guarda en la base (no en el navegador) para que no reaparezcan en otro dispositivo.
+ */
+export const updateToursVistos = async (toursVistos: string[]): Promise<void> => {
+  const userId = await getUserId();
+
+  const { error } = await supabase
+    .from('clinicas')
+    .update({ tours_vistos: toursVistos })
+    .eq('id', userId);
+
+  if (error) {
+    throw new Error(`Error al guardar el progreso de la guía: ${error.message}`);
+  }
 };

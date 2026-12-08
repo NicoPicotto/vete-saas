@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ventaSchema, type VentaFormValues } from "@/lib/schemas";
 import type { Producto, MetodoPago } from "@/lib/types";
+import { fechaToInput, parseFechaDB } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
    Card,
@@ -36,16 +38,37 @@ import {
    TableHeader,
    TableRow,
 } from "@/components/ui/table";
+import {
+   Dialog,
+   DialogContent,
+   DialogHeader,
+   DialogTitle,
+   DialogFooter,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Trash2, ShoppingCart } from "lucide-react";
-import { useClientes } from "@/hooks/useClientes";
+import { Plus, Trash2, ShoppingCart, UserPlus, PenLine } from "lucide-react";
+import { useClientes, useCreateCliente } from "@/hooks/useClientes";
 import { useProductos } from "@/hooks/useProductos";
-import { calcularRecargo } from "@/services/ventas.service";
+import { calcularRecargo, calcularDescuento } from "@/services/ventas.service";
+import { ClienteForm } from "@/components/clientes/ClienteForm";
 
 interface CartItem {
-   producto: Producto;
+   tipo: "producto" | "personalizado";
+   producto?: Producto;
+   // Para ítems personalizados:
+   nombre?: string;
+   precioPersonalizado?: number;
+   // Compartido:
    cantidad: number;
+   // ID único para manejo del carrito
+   _id: string;
+}
+
+interface ItemPersonalizadoForm {
+   nombre: string;
+   precio: number;
+   cantidadStr: string;
 }
 
 interface VentaFormProps {
@@ -67,10 +90,23 @@ export function VentaForm({
 }: VentaFormProps) {
    const { data: clientes = [] } = useClientes();
    const { data: productos = [] } = useProductos();
+   const createClienteMutation = useCreateCliente();
 
+   const [crearClienteOpen, setCrearClienteOpen] = useState(false);
    const [cart, setCart] = useState<CartItem[]>([]);
    const [selectedProductoId, setSelectedProductoId] = useState("");
-   const [cantidad, setCantidad] = useState(1);
+   const [cantidadStr, setCantidadStr] = useState("1");
+   const [productoComboOpen, setProductoComboOpen] = useState(false);
+
+   // Estado del descuento
+   const [aplicarDescuento, setAplicarDescuento] = useState(false);
+   const [descuentoTipo, setDescuentoTipo] = useState<"$" | "%">("%");
+   const [descuentoValor, setDescuentoValor] = useState(0);
+
+   // Estado del dialog de ítem personalizado
+   const [itemPersonalizadoOpen, setItemPersonalizadoOpen] = useState(false);
+   const [itemPersonalizado, setItemPersonalizado] =
+      useState<ItemPersonalizadoForm>({ nombre: "", precio: 0, cantidadStr: "1" });
 
    const {
       register,
@@ -115,24 +151,35 @@ export function VentaForm({
 
    // Sync cart to form items whenever cart changes
    useEffect(() => {
-      const items = cart.map((item) => ({
-         productoId: item.producto.id,
-         cantidad: item.cantidad,
-         precioUnitario: item.producto.precioVenta,
-      }));
+      const items = cart.map((item) => {
+         if (item.tipo === "producto" && item.producto) {
+            return {
+               productoId: item.producto.id,
+               cantidad: item.cantidad,
+               precioUnitario: item.producto.precioVenta,
+            };
+         } else {
+            return {
+               nombre: item.nombre,
+               cantidad: item.cantidad,
+               precioUnitario: item.precioPersonalizado ?? 0,
+            };
+         }
+      });
       setValue("items", items);
    }, [cart, setValue]);
 
-   // Agregar producto al carrito
+   // Agregar producto del inventario al carrito
    const handleAddToCart = () => {
-      if (!selectedProductoId) return;
+      const cantidad = parseFloat(cantidadStr);
+      if (!selectedProductoId || isNaN(cantidad) || cantidad <= 0) return;
 
       const producto = productos.find((p) => p.id === selectedProductoId);
       if (!producto) return;
 
       // Verificar stock disponible
       if (cantidad > producto.cantidadExistente) {
-         alert(
+         toast.error(
             `Stock insuficiente. Solo hay ${producto.cantidadExistente} unidades disponibles.`,
          );
          return;
@@ -140,16 +187,15 @@ export function VentaForm({
 
       // Verificar si ya está en el carrito
       const existingItemIndex = cart.findIndex(
-         (item) => item.producto.id === producto.id,
+         (item) => item.tipo === "producto" && item.producto?.id === producto.id,
       );
 
       if (existingItemIndex >= 0) {
-         // Si ya está, aumentar cantidad
          const newCart = [...cart];
          const newCantidad = newCart[existingItemIndex].cantidad + cantidad;
 
          if (newCantidad > producto.cantidadExistente) {
-            alert(
+            toast.error(
                `Stock insuficiente. Solo hay ${producto.cantidadExistente} unidades disponibles.`,
             );
             return;
@@ -158,100 +204,384 @@ export function VentaForm({
          newCart[existingItemIndex].cantidad = newCantidad;
          setCart(newCart);
       } else {
-         // Si no está, agregarlo
-         setCart([...cart, { producto, cantidad }]);
+         setCart([
+            ...cart,
+            { tipo: "producto", producto, cantidad, _id: crypto.randomUUID() },
+         ]);
       }
 
-      // Resetear selector
       setSelectedProductoId("");
-      setCantidad(1);
+      setCantidadStr("1");
    };
 
-   // Eliminar producto del carrito
-   const handleRemoveFromCart = (productoId: string) => {
-      setCart(cart.filter((item) => item.producto.id !== productoId));
+   // Agregar ítem personalizado al carrito
+   const handleAddItemPersonalizado = () => {
+      const cantidad = parseFloat(itemPersonalizado.cantidadStr);
+      if (!itemPersonalizado.nombre.trim()) return;
+      if (itemPersonalizado.precio <= 0) return;
+      if (isNaN(cantidad) || cantidad <= 0) return;
+
+      setCart([
+         ...cart,
+         {
+            tipo: "personalizado",
+            nombre: itemPersonalizado.nombre.trim(),
+            precioPersonalizado: itemPersonalizado.precio,
+            cantidad,
+            _id: crypto.randomUUID(),
+         },
+      ]);
+
+      // Resetear y cerrar
+      setItemPersonalizado({ nombre: "", precio: 0, cantidadStr: "1" });
+      setItemPersonalizadoOpen(false);
+   };
+
+   // Obtener precio unitario de un ítem del carrito
+   const getPrecioUnitario = (item: CartItem) => {
+      return item.tipo === "producto"
+         ? (item.producto?.precioVenta ?? 0)
+         : (item.precioPersonalizado ?? 0);
+   };
+
+   // Obtener nombre de un ítem del carrito
+   const getNombreItem = (item: CartItem) => {
+      return item.tipo === "producto" ? (item.producto?.nombre ?? "") : (item.nombre ?? "");
+   };
+
+   // Eliminar ítem del carrito por su _id único
+   const handleRemoveFromCart = (id: string) => {
+      setCart(cart.filter((item) => item._id !== id));
    };
 
    // Calcular subtotal (sin recargo)
    const subtotal = cart.reduce(
-      (acc, item) => acc + item.producto.precioVenta * item.cantidad,
+      (acc, item) => acc + getPrecioUnitario(item) * item.cantidad,
       0,
    );
 
    // Calcular recargo según método de pago
    const recargo = calcularRecargo(subtotal, metodoPago);
 
-   // Calcular total final (subtotal + recargo)
-   const total = subtotal + recargo;
+   // Calcular descuento en tiempo real
+   const descuentoCalculado = aplicarDescuento
+      ? calcularDescuento(subtotal, descuentoTipo, descuentoValor)
+      : 0;
+
+   // Calcular total final (subtotal + recargo - descuento)
+   const total = subtotal + recargo - descuentoCalculado;
+
+   // Validación del descuento: no puede superar el 100% ni dejar el total en negativo.
+   // Con cliente, el total debe ser > 0 porque genera una deuda (items_pago.monto > 0).
+   const errorDescuento = !aplicarDescuento
+      ? null
+      : descuentoTipo === "%" && descuentoValor > 100
+        ? "El descuento no puede superar el 100%."
+        : descuentoCalculado > subtotal + recargo
+          ? "El descuento no puede ser mayor que el total de la venta."
+          : clienteId && cart.length > 0 && Math.round(total) <= 0
+            ? "Con cliente, el total debe ser mayor a $0."
+            : null;
+
+   // Crear cliente rápido desde la venta y auto-seleccionarlo
+   const handleCrearCliente = (
+      data: import("@/lib/schemas").ClienteFormValues,
+   ) => {
+      createClienteMutation.mutate(data, {
+         onSuccess: (newCliente) => {
+            setValue("clienteId", newCliente.id);
+            setCrearClienteOpen(false);
+         },
+      });
+   };
 
    // Enviar formulario
    const handleFormSubmit = (data: VentaFormValues) => {
       if (cart.length === 0) {
-         alert("Debes agregar al menos un producto a la venta.");
+         toast.error("Debes agregar al menos un producto a la venta.");
          return;
       }
+      if (errorDescuento) return;
 
-      const items = cart.map((item) => ({
-         productoId: item.producto.id,
-         cantidad: item.cantidad,
-         precioUnitario: item.producto.precioVenta,
-      }));
-
-      onSubmit({
-         ...data,
-         items,
+      const items = cart.map((item) => {
+         if (item.tipo === "producto" && item.producto) {
+            return {
+               productoId: item.producto.id,
+               cantidad: item.cantidad,
+               precioUnitario: item.producto.precioVenta,
+            };
+         } else {
+            return {
+               nombre: item.nombre,
+               cantidad: item.cantidad,
+               precioUnitario: item.precioPersonalizado ?? 0,
+            };
+         }
       });
+
+      onSubmit({ ...data, items, descuento: descuentoCalculado });
    };
 
    return (
-      <form onSubmit={handleSubmit(handleFormSubmit)} className='space-y-6'>
-         <Card>
-            <CardHeader>
-               <CardTitle>Información de la Venta</CardTitle>
-            </CardHeader>
-            <CardContent className='space-y-6'>
-               {/* Grid 2 columnas para Cliente y Fecha */}
-               <div className='grid md:grid-cols-2 gap-4'>
-                  {/* Cliente */}
-                  <div className='space-y-2 self-end'>
-                     <Label htmlFor='clienteId'>Cliente (opcional)</Label>
-                     <p className='text-xs text-muted-foreground'>
-                        Deja en blanco para ventas al paso (sin cliente)
-                     </p>
-                     {readonlyCliente && clienteActual ? (
-                        // Modo readonly: mostrar cliente fijo
-                        <div className='flex items-center gap-2 p-3 bg-muted rounded-md border'>
-                           <span className='font-medium'>
-                              {clienteActual.nombre} {clienteActual.apellido}
-                           </span>
-                           <span className='text-muted-foreground'>
-                              - {clienteActual.telefono}
-                           </span>
+      <>
+         <form onSubmit={handleSubmit(handleFormSubmit)} className='space-y-6'>
+            <Card>
+               <CardHeader>
+                  <CardTitle>Información de la Venta</CardTitle>
+               </CardHeader>
+               <CardContent className='space-y-6'>
+                  {/* Grid 2 columnas para Cliente y Fecha */}
+                  <div className='grid md:grid-cols-2 gap-4'>
+                     {/* Cliente */}
+                     <div className='space-y-2 self-end'>
+                        <div className='flex items-center justify-between'>
+                           <Label htmlFor='clienteId'>Cliente (opcional)</Label>
+                           {!readonlyCliente && (
+                              <Button
+                                 type='button'
+                                 variant='link'
+                                 size='sm'
+                                 onClick={() => setCrearClienteOpen(true)}
+                                 className='h-auto gap-1 p-0 text-xs'
+                              >
+                                 <UserPlus className='h-3 w-3' />
+                                 Nuevo cliente
+                              </Button>
+                           )}
                         </div>
-                     ) : (
-                        // Modo normal: combobox de cliente con búsqueda
+                        <p className='text-xs text-muted-foreground'>
+                           Deja en blanco para ventas al paso (sin cliente)
+                        </p>
+                        {readonlyCliente && clienteActual ? (
+                           <div className='flex items-center gap-2 p-3 bg-muted rounded-md border'>
+                              <span className='font-medium'>
+                                 {clienteActual.nombre} {clienteActual.apellido}
+                              </span>
+                              <span className='text-muted-foreground'>
+                                 - {clienteActual.telefono}
+                              </span>
+                           </div>
+                        ) : (
+                           <Combobox
+                              items={clientesItems}
+                              value={
+                                 clienteActual
+                                    ? `${clienteActual.nombre} ${clienteActual.apellido} - ${clienteActual.telefono}`
+                                    : ""
+                              }
+                              onValueChange={(value) => {
+                                 const selectedCliente = clientesItems.find(
+                                    (item) => item.label === value,
+                                 );
+                                 setValue(
+                                    "clienteId",
+                                    selectedCliente?.id || "",
+                                 );
+                              }}
+                           >
+                              <ComboboxInput
+                                 className='mb-0'
+                                 placeholder='Buscar cliente (opcional)...'
+                              />
+                              <ComboboxContent>
+                                 <ComboboxEmpty>
+                                    No se encontró ningún cliente.
+                                 </ComboboxEmpty>
+                                 <ComboboxList>
+                                    {(item) => (
+                                       <ComboboxItem
+                                          key={item.id}
+                                          value={item.label}
+                                       >
+                                          {item.label}
+                                       </ComboboxItem>
+                                    )}
+                                 </ComboboxList>
+                              </ComboboxContent>
+                           </Combobox>
+                        )}
+                        {errors.clienteId && (
+                           <p className='text-sm text-red-500'>
+                              {errors.clienteId.message}
+                           </p>
+                        )}
+                     </div>
+
+                     {/* Fecha */}
+                     <div className='space-y-2 self-end'>
+                        <Label htmlFor='fecha'>Fecha *</Label>
+                        <Input
+                           id='fecha'
+                           type='date'
+                           defaultValue={fechaToInput(new Date())}
+                           onChange={(e) =>
+                              setValue("fecha", parseFechaDB(e.target.value))
+                           }
+                        />
+                        {errors.fecha && (
+                           <p className='text-sm text-red-500'>
+                              {errors.fecha.message}
+                           </p>
+                        )}
+                     </div>
+                  </div>
+
+                  {/* Grid 2 columnas para Método de Pago y Pago Completo */}
+                  <div className='grid md:grid-cols-2 gap-4'>
+                     {/* Método de Pago */}
+                     <div className='space-y-2 self-end'>
+                        <Label htmlFor='metodoPago'>Método de Pago *</Label>
+                        <Select
+                           value={metodoPago}
+                           onValueChange={(value) =>
+                              setValue("metodoPago", value as MetodoPago)
+                           }
+                        >
+                           <SelectTrigger className='w-full mb-0'>
+                              <SelectValue placeholder='Seleccionar método de pago' />
+                           </SelectTrigger>
+                           <SelectContent>
+                              <SelectItem value='Contado'>
+                                 Contado (sin recargo)
+                              </SelectItem>
+                              <SelectItem value='Débito'>
+                                 Débito (+5%)
+                              </SelectItem>
+                              <SelectItem value='Crédito'>
+                                 Crédito (+20%)
+                              </SelectItem>
+                           </SelectContent>
+                        </Select>
+                        {errors.metodoPago && (
+                           <p className='text-sm text-red-500'>
+                              {errors.metodoPago.message}
+                           </p>
+                        )}
+                     </div>
+
+                  </div>
+
+                  {/* Descuento */}
+                  <div className='space-y-3'>
+                     <div className='flex items-center space-x-2'>
+                        <Checkbox
+                           id='aplicarDescuento'
+                           checked={aplicarDescuento}
+                           onCheckedChange={(checked) => {
+                              setAplicarDescuento(checked as boolean);
+                              if (!checked) setDescuentoValor(0);
+                           }}
+                        />
+                        <Label
+                           htmlFor='aplicarDescuento'
+                           className='cursor-pointer font-medium'
+                        >
+                           Aplicar descuento
+                        </Label>
+                     </div>
+                     {aplicarDescuento && (
+                        <div className='flex items-center gap-3'>
+                           <Select
+                              value={descuentoTipo}
+                              onValueChange={(v) =>
+                                 setDescuentoTipo(v as "$" | "%")
+                              }
+                           >
+                              <SelectTrigger className='w-[35%]'>
+                                 <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                 <SelectItem value='%'>% Porcentaje</SelectItem>
+                                 <SelectItem value='$'>$ Monto fijo</SelectItem>
+                              </SelectContent>
+                           </Select>
+                           <Input
+                              type='number'
+                              min='0'
+                              max={descuentoTipo === "%" ? "100" : undefined}
+                              step='any'
+                              value={descuentoValor || ""}
+                              onChange={(e) =>
+                                 setDescuentoValor(
+                                    parseFloat(e.target.value) || 0,
+                                 )
+                              }
+                              placeholder={
+                                 descuentoTipo === "%" ? "Ej: 10" : "Ej: 500"
+                              }
+                              className='w-[13%]'
+                           />
+                           {descuentoTipo === "%" && descuentoValor > 0 && (
+                              <span className='text-sm text-muted-foreground'>
+                                 = ${descuentoCalculado}
+                              </span>
+                           )}
+                        </div>
+                     )}
+                     {errorDescuento && (
+                        <p className='text-sm text-destructive'>{errorDescuento}</p>
+                     )}
+                  </div>
+
+                  <div className='space-y-2'>
+                     <Label htmlFor='notas'>Notas (opcional)</Label>
+                     <Textarea
+                        id='notas'
+                        {...register("notas")}
+                        placeholder='Observaciones sobre la venta'
+                        rows={3}
+                     />
+                     {errors.notas && (
+                        <p className='text-sm text-red-500'>
+                           {errors.notas.message}
+                        </p>
+                     )}
+                  </div>
+               </CardContent>
+            </Card>
+
+            <Card>
+               <CardHeader>
+                  <CardTitle>Productos de la Venta</CardTitle>
+               </CardHeader>
+               <CardContent className='space-y-4'>
+                  {/* Selector de productos del inventario */}
+                  <div className='grid grid-cols-[1fr_100px_auto] gap-4 items-end'>
+                     <div className='flex flex-col gap-2'>
+                        <Label htmlFor='producto'>Producto del inventario</Label>
                         <Combobox
-                           items={clientesItems}
+                           items={productosItems}
                            value={
-                              clienteActual
-                                 ? `${clienteActual.nombre} ${clienteActual.apellido} - ${clienteActual.telefono}`
+                              selectedProductoId
+                                 ? productosItems.find(
+                                      (p) => p.id === selectedProductoId,
+                                   )?.label || ""
                                  : ""
                            }
                            onValueChange={(value) => {
-                              // Buscar el ID del cliente seleccionado por su label
-                              const selectedCliente = clientesItems.find(
+                              const selectedProducto = productosItems.find(
                                  (item) => item.label === value,
                               );
-                              setValue("clienteId", selectedCliente?.id || "");
+                              setSelectedProductoId(
+                                 selectedProducto?.id || "",
+                              );
                            }}
+                           onOpenChange={setProductoComboOpen}
                         >
                            <ComboboxInput
-                              className='mb-0'
-                              placeholder='Buscar cliente (opcional)...'
+                              placeholder='Buscar producto...'
+                              onKeyDown={(e) => {
+                                 if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    if (!productoComboOpen && selectedProductoId) {
+                                       handleAddToCart();
+                                    }
+                                 }
+                              }}
                            />
                            <ComboboxContent>
                               <ComboboxEmpty>
-                                 No se encontró ningún cliente.
+                                 No se encontró ningún producto.
                               </ComboboxEmpty>
                               <ComboboxList>
                                  {(item) => (
@@ -265,300 +595,322 @@ export function VentaForm({
                               </ComboboxList>
                            </ComboboxContent>
                         </Combobox>
-                     )}
-                     {errors.clienteId && (
-                        <p className='text-sm text-red-500'>
-                           {errors.clienteId.message}
-                        </p>
-                     )}
-                  </div>
-
-                  {/* Fecha */}
-                  <div className='space-y-2 self-end'>
-                     <Label htmlFor='fecha'>Fecha *</Label>
-                     <Input
-                        id='fecha'
-                        type='date'
-                        defaultValue={new Date().toISOString().split("T")[0]}
-                        onChange={(e) =>
-                           setValue("fecha", new Date(e.target.value))
-                        }
-                     />
-                     {errors.fecha && (
-                        <p className='text-sm text-red-500'>
-                           {errors.fecha.message}
-                        </p>
-                     )}
-                  </div>
-               </div>
-
-               {/* Grid 2 columnas para Método de Pago y Notas */}
-               <div className='grid md:grid-cols-2 gap-4'>
-                  {/* Método de Pago */}
-                  <div className='space-y-2 self-end'>
-                     <Label htmlFor='metodoPago'>Método de Pago *</Label>
-                     <Select
-                        value={metodoPago}
-                        onValueChange={(value) =>
-                           setValue("metodoPago", value as MetodoPago)
-                        }
-                     >
-                        <SelectTrigger className='w-full mb-0'>
-                           <SelectValue placeholder='Seleccionar método de pago' />
-                        </SelectTrigger>
-                        <SelectContent>
-                           <SelectItem value='Contado'>
-                              Contado (sin recargo)
-                           </SelectItem>
-                           <SelectItem value='Débito'>Débito (+5%)</SelectItem>
-                           <SelectItem value='Crédito'>
-                              Crédito (+20%)
-                           </SelectItem>
-                        </SelectContent>
-                     </Select>
-                     {errors.metodoPago && (
-                        <p className='text-sm text-red-500'>
-                           {errors.metodoPago.message}
-                        </p>
-                     )}
-                  </div>
-
-                  {/* Notas */}
-                  <div className='flex space-x-2 h-fit self-end p-2 mb-1'>
-                     <Checkbox
-                        id='pagoCompleto'
-                        checked={pagoCompleto}
-                        onCheckedChange={(checked) =>
-                           setValue("pagoCompleto", checked as boolean)
-                        }
-                     />
-                     <div className='h-fit'>
-                        <Label
-                           htmlFor='pagoCompleto'
-                           className='cursor-pointer font-medium'
-                        >
-                           El cliente pagó el total en este momento
-                        </Label>
-                        {/* <p className='text-sm text-muted-foreground'>
-                           Si está marcado, la venta se registrará como pagada
-                           completamente
-                        </p> */}
                      </div>
-                  </div>
-               </div>
 
-               <div className='space-y-2'>
-                  <Label htmlFor='notas'>Notas (opcional)</Label>
-                  <Textarea
-                     id='notas'
-                     {...register("notas")}
-                     placeholder='Observaciones sobre la venta'
-                     rows={3}
-                  />
-                  {errors.notas && (
-                     <p className='text-sm text-red-500'>
-                        {errors.notas.message}
-                     </p>
-                  )}
-               </div>
-            </CardContent>
-         </Card>
+                     <div className='space-y-2'>
+                        <Label htmlFor='cantidad'>Cantidad</Label>
+                        <Input
+                           id='cantidad'
+                           type='number'
+                           min='0.001'
+                           step='any'
+                           value={cantidadStr}
+                           onChange={(e) => setCantidadStr(e.target.value)}
+                           onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                 e.preventDefault();
+                                 handleAddToCart();
+                              }
+                           }}
+                        />
+                     </div>
 
-         <Card>
-            <CardHeader>
-               <CardTitle>Productos de la Venta</CardTitle>
-            </CardHeader>
-            <CardContent className='space-y-4'>
-               {/* Selector de productos */}
-               <div className='grid grid-cols-[1fr_100px_auto] gap-4 items-end'>
-                  <div className='flex flex-col gap-2'>
-                     <Label htmlFor='producto'>Producto</Label>
-                     <Combobox
-                        items={productosItems}
-                        value={
-                           selectedProductoId
-                              ? productosItems.find(
-                                   (p) => p.id === selectedProductoId,
-                                )?.label || ""
-                              : ""
-                        }
-                        onValueChange={(value) => {
-                           // Buscar el ID del producto seleccionado por su label
-                           const selectedProducto = productosItems.find(
-                              (item) => item.label === value,
-                           );
-                           setSelectedProductoId(selectedProducto?.id || "");
-                        }}
+                     <Button
+                        type='button'
+                        onClick={handleAddToCart}
+                        disabled={!selectedProductoId}
                      >
-                        <ComboboxInput placeholder='Buscar producto...' />
-                        <ComboboxContent>
-                           <ComboboxEmpty>
-                              No se encontró ningún producto.
-                           </ComboboxEmpty>
-                           <ComboboxList>
-                              {(item) => (
-                                 <ComboboxItem key={item.id} value={item.label}>
-                                    {item.label}
-                                 </ComboboxItem>
-                              )}
-                           </ComboboxList>
-                        </ComboboxContent>
-                     </Combobox>
+                        <Plus className='mr-2 h-4 w-4' />
+                        Agregar
+                     </Button>
                   </div>
 
-                  <div className='space-y-2'>
-                     <Label htmlFor='cantidad'>Cantidad</Label>
-                     <Input
-                        id='cantidad'
-                        type='number'
-                        min='1'
-                        value={cantidad}
-                        onChange={(e) =>
-                           setCantidad(parseInt(e.target.value) || 1)
-                        }
-                     />
+                  {/* Botón ítem personalizado */}
+                  <div className='flex items-center gap-2'>
+                     <div className='flex-1 border-t border-dashed' />
+                     <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        onClick={() => setItemPersonalizadoOpen(true)}
+                        className='text-muted-foreground hover:text-foreground shrink-0'
+                     >
+                        <PenLine className='h-4 w-4 mr-2' />
+                        Ítem personalizado
+                     </Button>
+                     <div className='flex-1 border-t border-dashed' />
                   </div>
 
-                  <Button
-                     type='button'
-                     onClick={handleAddToCart}
-                     disabled={!selectedProductoId}
-                  >
-                     <Plus className='mr-2 h-4 w-4' />
-                     Agregar
-                  </Button>
-               </div>
-
-               {/* Carrito */}
-               {cart.length === 0 ? (
-                  <div className='text-center py-8 text-muted-foreground border-2 border-dashed rounded-lg'>
-                     <ShoppingCart className='h-12 w-12 mx-auto mb-2 opacity-50' />
-                     <p>El carrito está vacío</p>
-                     <p className='text-sm'>
-                        Agrega productos para crear la venta
-                     </p>
-                  </div>
-               ) : (
-                  <div className='border rounded-lg overflow-hidden'>
-                     <Table>
-                        <TableHeader>
-                           <TableRow>
-                              <TableHead>Producto</TableHead>
-                              <TableHead>Categoría</TableHead>
-                              <TableHead className='text-right'>
-                                 Precio Unit.
-                              </TableHead>
-                              <TableHead className='text-center'>
-                                 Cantidad
-                              </TableHead>
-                              <TableHead className='text-right'>
-                                 Subtotal
-                              </TableHead>
-                              <TableHead className='text-right'>
-                                 Acción
-                              </TableHead>
-                           </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                           {cart.map((item) => (
-                              <TableRow key={item.producto.id}>
-                                 <TableCell className='font-medium'>
-                                    {item.producto.nombre}
-                                 </TableCell>
-                                 <TableCell>
-                                    <Badge variant='outline'>
-                                       {item.producto.categoria}
-                                    </Badge>
-                                 </TableCell>
-                                 <TableCell className='text-right'>
-                                    ${item.producto.precioVenta}
-                                 </TableCell>
-                                 <TableCell className='text-center'>
-                                    {item.cantidad}
-                                 </TableCell>
-                                 <TableCell className='text-right font-semibold'>
-                                    ${item.producto.precioVenta * item.cantidad}
-                                 </TableCell>
-                                 <TableCell className='text-right'>
-                                    <Button
-                                       variant='ghost'
-                                       size='sm'
-                                       onClick={() =>
-                                          handleRemoveFromCart(item.producto.id)
-                                       }
-                                    >
-                                       <Trash2 className='h-4 w-4 text-destructive' />
-                                    </Button>
-                                 </TableCell>
+                  {/* Carrito */}
+                  {cart.length === 0 ? (
+                     <div className='text-center py-8 text-muted-foreground border-2 border-dashed rounded-lg'>
+                        <ShoppingCart className='h-12 w-12 mx-auto mb-2 opacity-50' />
+                        <p>El carrito está vacío</p>
+                        <p className='text-sm'>
+                           Agrega productos para crear la venta
+                        </p>
+                     </div>
+                  ) : (
+                     <div className='border rounded-lg overflow-hidden'>
+                        <Table>
+                           <TableHeader>
+                              <TableRow>
+                                 <TableHead>Producto</TableHead>
+                                 <TableHead>Categoría</TableHead>
+                                 <TableHead className='text-right'>
+                                    Precio Unit.
+                                 </TableHead>
+                                 <TableHead className='text-center'>
+                                    Cantidad
+                                 </TableHead>
+                                 <TableHead className='text-right'>
+                                    Subtotal
+                                 </TableHead>
+                                 <TableHead className='text-right'>
+                                    Acción
+                                 </TableHead>
                               </TableRow>
-                           ))}
-                           {/* Subtotal */}
-                           <TableRow>
-                              <TableCell
-                                 colSpan={4}
-                                 className='text-right font-medium'
-                              >
-                                 Subtotal:
-                              </TableCell>
-                              <TableCell className='text-right font-medium'>
-                                 ${subtotal}
-                              </TableCell>
-                              <TableCell />
-                           </TableRow>
-                           {/* Recargo (solo si aplica) */}
-                           {recargo > 0 && (
+                           </TableHeader>
+                           <TableBody>
+                              {cart.map((item) => (
+                                 <TableRow key={item._id}>
+                                    <TableCell className='font-medium'>
+                                       {getNombreItem(item)}
+                                    </TableCell>
+                                    <TableCell>
+                                       {item.tipo === "producto" ? (
+                                          <Badge variant='outline'>
+                                             {item.producto?.categoria}
+                                          </Badge>
+                                       ) : (
+                                          <Badge
+                                             variant='outline'
+                                             className='border-dashed text-muted-foreground'
+                                          >
+                                             Personalizado
+                                          </Badge>
+                                       )}
+                                    </TableCell>
+                                    <TableCell className='text-right'>
+                                       ${getPrecioUnitario(item)}
+                                    </TableCell>
+                                    <TableCell className='text-center'>
+                                       {item.cantidad}
+                                    </TableCell>
+                                    <TableCell className='text-right font-semibold'>
+                                       $
+                                       {getPrecioUnitario(item) * item.cantidad}
+                                    </TableCell>
+                                    <TableCell className='text-right'>
+                                       <Button
+                                          variant='ghost'
+                                          size='sm'
+                                          onClick={() =>
+                                             handleRemoveFromCart(item._id)
+                                          }
+                                       >
+                                          <Trash2 className='h-4 w-4 text-destructive' />
+                                       </Button>
+                                    </TableCell>
+                                 </TableRow>
+                              ))}
+                              {/* Subtotal */}
                               <TableRow>
                                  <TableCell
                                     colSpan={4}
-                                    className='text-right text-amber-700 font-medium'
+                                    className='text-right font-medium'
                                  >
-                                    Recargo{" "}
-                                    {metodoPago === "Débito"
-                                       ? "(+5%)"
-                                       : "(+20%)"}
-                                    :
+                                    Subtotal:
                                  </TableCell>
-                                 <TableCell className='text-right text-amber-700 font-medium'>
-                                    ${recargo}
+                                 <TableCell className='text-right font-medium'>
+                                    ${subtotal}
                                  </TableCell>
                                  <TableCell />
                               </TableRow>
-                           )}
-                           {/* Total Final */}
-                           <TableRow className='bg-muted/50'>
-                              <TableCell
-                                 colSpan={4}
-                                 className='text-right font-bold text-lg'
-                              >
-                                 TOTAL:
-                              </TableCell>
-                              <TableCell className='text-right font-bold text-lg'>
-                                 ${total}
-                              </TableCell>
-                              <TableCell />
-                           </TableRow>
-                        </TableBody>
-                     </Table>
-                  </div>
-               )}
-            </CardContent>
-         </Card>
+                              {/* Recargo (solo si aplica) */}
+                              {recargo > 0 && (
+                                 <TableRow>
+                                    <TableCell
+                                       colSpan={4}
+                                       className='text-right text-amber-700 font-medium'
+                                    >
+                                       Recargo{" "}
+                                       {metodoPago === "Débito"
+                                          ? "(+5%)"
+                                          : "(+20%)"}
+                                       :
+                                    </TableCell>
+                                    <TableCell className='text-right text-amber-700 font-medium'>
+                                       ${recargo}
+                                    </TableCell>
+                                    <TableCell />
+                                 </TableRow>
+                              )}
+                              {/* Descuento (solo si aplica) */}
+                              {descuentoCalculado > 0 && (
+                                 <TableRow>
+                                    <TableCell
+                                       colSpan={4}
+                                       className='text-right text-emerald-700 font-medium'
+                                    >
+                                       Descuento
+                                       {descuentoTipo === "%"
+                                          ? ` (-${descuentoValor}%)`
+                                          : ""}
+                                       :
+                                    </TableCell>
+                                    <TableCell className='text-right text-emerald-700 font-medium'>
+                                       -${descuentoCalculado}
+                                    </TableCell>
+                                    <TableCell />
+                                 </TableRow>
+                              )}
 
-         <div className='flex justify-end gap-4'>
-            {showCancelButton && (
-               <Button
-                  type='button'
-                  variant='outline'
-                  onClick={onCancel || (() => window.history.back())}
-                  disabled={isSubmitting}
-               >
-                  Cancelar
-               </Button>
-            )}
-            <Button type='submit' disabled={isSubmitting || cart.length === 0}>
-               {isSubmitting ? "Guardando..." : "Registrar Venta"}
-            </Button>
-         </div>
-      </form>
+                              {/* Total Final */}
+                              <TableRow className='bg-muted/50'>
+                                 <TableCell
+                                    colSpan={4}
+                                    className='text-right font-bold text-lg'
+                                 >
+                                    TOTAL:
+                                 </TableCell>
+                                 <TableCell className='text-right font-bold text-lg'>
+                                    ${total}
+                                 </TableCell>
+                                 <TableCell />
+                              </TableRow>
+                           </TableBody>
+                        </Table>
+                     </div>
+                  )}
+               </CardContent>
+            </Card>
+
+            <div className='flex justify-end items-center gap-4'>
+               <div className='flex items-center space-x-2'>
+                  <Checkbox
+                     id='pagoCompleto'
+                     checked={pagoCompleto}
+                     onCheckedChange={(checked) =>
+                        setValue("pagoCompleto", checked as boolean)
+                     }
+                  />
+                  <Label htmlFor='pagoCompleto' className='cursor-pointer font-medium'>
+                     El cliente pagó el total en este momento
+                  </Label>
+               </div>
+               <div className='flex gap-4'>
+                  {showCancelButton && (
+                     <Button
+                        type='button'
+                        variant='outline'
+                        onClick={onCancel || (() => window.history.back())}
+                        disabled={isSubmitting}
+                     >
+                        Cancelar
+                     </Button>
+                  )}
+                  <Button
+                     type='submit'
+                     disabled={isSubmitting || cart.length === 0 || !!errorDescuento}
+                  >
+                     {isSubmitting ? "Guardando..." : "Registrar Venta"}
+                  </Button>
+               </div>
+            </div>
+
+            <ClienteForm
+               open={crearClienteOpen}
+               onOpenChange={setCrearClienteOpen}
+               onSubmit={handleCrearCliente}
+               mode='create'
+            />
+         </form>
+
+         {/* Dialog ítem personalizado */}
+         <Dialog
+            open={itemPersonalizadoOpen}
+            onOpenChange={setItemPersonalizadoOpen}
+         >
+            <DialogContent className='sm:max-w-sm'>
+               <DialogHeader>
+                  <DialogTitle>Ítem personalizado</DialogTitle>
+               </DialogHeader>
+               <div className='space-y-4 py-2'>
+                  <div className='space-y-2'>
+                     <Label htmlFor='ip-nombre'>Nombre *</Label>
+                     <Input
+                        id='ip-nombre'
+                        placeholder='Ej: Consulta, Servicio de baño...'
+                        value={itemPersonalizado.nombre}
+                        onChange={(e) =>
+                           setItemPersonalizado((prev) => ({
+                              ...prev,
+                              nombre: e.target.value,
+                           }))
+                        }
+                     />
+                  </div>
+                  <div className='grid grid-cols-2 gap-4'>
+                     <div className='space-y-2'>
+                        <Label htmlFor='ip-precio'>Precio *</Label>
+                        <Input
+                           id='ip-precio'
+                           type='number'
+                           min='0'
+                           step='1'
+                           placeholder='0'
+                           value={itemPersonalizado.precio || ""}
+                           onChange={(e) =>
+                              setItemPersonalizado((prev) => ({
+                                 ...prev,
+                                 // Pesos enteros (venta_items.precio_unitario es INTEGER)
+                                 precio: Math.round(parseFloat(e.target.value) || 0),
+                              }))
+                           }
+                        />
+                     </div>
+                     <div className='space-y-2'>
+                        <Label htmlFor='ip-cantidad'>Cantidad *</Label>
+                        <Input
+                           id='ip-cantidad'
+                           type='number'
+                           min='0.001'
+                           step='any'
+                           value={itemPersonalizado.cantidadStr}
+                           onChange={(e) =>
+                              setItemPersonalizado((prev) => ({
+                                 ...prev,
+                                 cantidadStr: e.target.value,
+                              }))
+                           }
+                        />
+                     </div>
+                  </div>
+               </div>
+               <DialogFooter>
+                  <Button
+                     type='button'
+                     variant='outline'
+                     onClick={() => setItemPersonalizadoOpen(false)}
+                  >
+                     Cancelar
+                  </Button>
+                  <Button
+                     type='button'
+                     onClick={handleAddItemPersonalizado}
+                     disabled={
+                        !itemPersonalizado.nombre.trim() ||
+                        itemPersonalizado.precio <= 0 ||
+                        !(parseFloat(itemPersonalizado.cantidadStr) > 0)
+                     }
+                  >
+                     <Plus className='mr-2 h-4 w-4' />
+                     Agregar al carrito
+                  </Button>
+               </DialogFooter>
+            </DialogContent>
+         </Dialog>
+      </>
    );
 }

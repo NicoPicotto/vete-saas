@@ -110,10 +110,10 @@ export type DesparasitacionFormValues = z.infer<typeof desparasitacionSchema>;
 
 export const historiaClinicaSchema = z.object({
   fecha: z.date(),
+  hora: z.string().min(1, 'Debes ingresar la hora de la consulta'),
   motivoConsulta: z
     .string()
-    .min(3, 'El motivo debe tener al menos 3 caracteres')
-    .max(500, 'El motivo no puede exceder 500 caracteres'),
+    .min(3, 'El motivo debe tener al menos 3 caracteres'),
   peso: z
     .number()
     .positive('El peso debe ser positivo')
@@ -243,12 +243,10 @@ export const productoSchema = z.object({
     .max(999999999, 'El precio es excesivo'),
   cantidadExistente: z
     .number()
-    .int('Debe ser un número entero')
     .min(0, 'La cantidad no puede ser negativa')
     .max(999999, 'La cantidad es excesiva'),
   cantidadIdeal: z
     .number()
-    .int('Debe ser un número entero')
     .min(0, 'La cantidad no puede ser negativa')
     .max(999999, 'La cantidad es excesiva'),
   notas: z
@@ -265,10 +263,11 @@ export type ProductoFormValues = z.infer<typeof productoSchema>;
 // ============================================
 
 export const ventaItemInputSchema = z.object({
-  productoId: z.string().min(1, 'Debes seleccionar un producto'),
+  productoId: z.string().optional(), // Opcional: ausente en ítems en blanco
+  nombre: z.string().optional(), // Solo para ítems en blanco
   cantidad: z
     .number()
-    .int('Debe ser un número entero')
+    //.int('Debe ser un número entero')
     .positive('La cantidad debe ser positiva')
     .max(999999, 'La cantidad es excesiva'),
   precioUnitario: z
@@ -290,6 +289,7 @@ export const ventaSchema = z.object({
     .array(ventaItemInputSchema)
     .min(1, 'Debes agregar al menos un producto a la venta'),
   pagoCompleto: z.boolean().optional(), // Si está marcado, se paga el 100% al crear
+  descuento: z.number().min(0).optional(), // Monto de descuento calculado
 });
 
 export type VentaFormValues = z.infer<typeof ventaSchema>;
@@ -340,6 +340,49 @@ export const clinicaSchema = z.object({
     .optional()
     .or(z.literal('')),
   colorPrimario: hexColor,
+  aliasTransferencia: z
+    .string()
+    .max(100, 'El alias no puede exceder 100 caracteres')
+    .optional()
+    .or(z.literal('')),
+  titularTransferencia: z
+    .string()
+    .max(100, 'El titular no puede exceder 100 caracteres')
+    .optional()
+    .or(z.literal('')),
 });
 
 export type ClinicaFormValues = z.infer<typeof clinicaSchema>;
+
+// ============================================
+// MENSAJE RÁPIDO SCHEMA
+// ============================================
+
+export const mensajeRapidoSchema = z.object({
+  titulo: z
+    .string()
+    .min(1, 'El título es requerido')
+    .max(100, 'El título no puede exceder 100 caracteres'),
+  contenido: z
+    .string()
+    .min(1, 'El contenido es requerido')
+    .max(2000, 'El contenido no puede exceder 2000 caracteres'),
+});
+
+export type MensajeRapidoFormValues = z.infer<typeof mensajeRapidoSchema>;
+
+// ============================================
+// CAMBIAR CONTRASEÑA (Configuración)
+// ============================================
+
+export const cambiarPasswordSchema = z
+  .object({
+    password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres'),
+    confirmar: z.string(),
+  })
+  .refine((d) => d.password === d.confirmar, {
+    message: 'Las contraseñas no coinciden',
+    path: ['confirmar'],
+  });
+
+export type CambiarPasswordFormValues = z.infer<typeof cambiarPasswordSchema>;

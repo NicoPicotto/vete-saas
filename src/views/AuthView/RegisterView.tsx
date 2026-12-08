@@ -98,6 +98,18 @@ export default function RegisterView() {
                 {loading ? 'Creando cuenta...' : 'Empezar prueba gratuita'}
               </Button>
 
+              <p className='text-center text-xs text-muted-foreground'>
+                Al crear tu cuenta aceptás los{' '}
+                <Link to='/terminos' target='_blank' className='underline underline-offset-4'>
+                  Términos y Condiciones
+                </Link>{' '}
+                y la{' '}
+                <Link to='/privacidad' target='_blank' className='underline underline-offset-4'>
+                  Política de Privacidad
+                </Link>
+                .
+              </p>
+
               <p className='text-center text-sm text-muted-foreground'>
                 ¿Ya tenés cuenta?{' '}
                 <Link to='/login' className='underline-offset-4 hover:underline'>

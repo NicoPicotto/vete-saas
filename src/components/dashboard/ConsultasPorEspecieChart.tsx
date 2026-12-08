@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { PawPrint } from 'lucide-react';
 import type { HistoriaClinica, Mascota } from '@/lib/types';
 
-const COLORS = ['hsl(var(--primary))', '#22c55e', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6'];
+const COLORS = ['var(--primary)', '#22c55e', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6'];
 
 interface Props {
   historias: HistoriaClinica[];

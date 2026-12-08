@@ -75,6 +75,8 @@ export default function ClientesView() {
          (c) =>
             c.nombre.toLowerCase().includes(term) ||
             c.apellido.toLowerCase().includes(term) ||
+            `${c.nombre} ${c.apellido}`.toLowerCase().includes(term) ||
+            `${c.apellido} ${c.nombre}`.toLowerCase().includes(term) ||
             c.telefono.includes(term),
       );
    }, [clientes, searchTerm]);
@@ -124,7 +126,7 @@ export default function ClientesView() {
                   Gestión de clientes y sus mascotas
                </p>
             </div>
-            <Button
+            <Button data-tour="clientes-nuevo"
                onClick={() => setIsFormOpen(true)}
                disabled={createClienteMutation.isPending}
             >
@@ -143,7 +145,7 @@ export default function ClientesView() {
                </CardDescription>
                <div className="relative mt-2">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
+                  <Input data-tour="clientes-buscar"
                      placeholder="Buscar por nombre, apellido o teléfono..."
                      value={searchTerm}
                      onChange={(e) => setSearchTerm(e.target.value)}
@@ -173,7 +175,7 @@ export default function ClientesView() {
                      </p>
                   </div>
                ) : (
-                  <Table>
+                  <Table data-tour="clientes-tabla">
                      <TableHeader>
                         <TableRow>
                            <TableHead>Nombre</TableHead>

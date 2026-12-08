@@ -115,7 +115,7 @@ export function ClinicaForm({ defaultValues, onSubmit, isLoading, submitLabel = 
       </div>
 
       {/* Color de marca */}
-      <div className='space-y-4'>
+      <div className='space-y-4' data-tour='config-marca'>
         <h3 className='text-sm font-medium text-muted-foreground uppercase tracking-wide'>
           Color de la marca
         </h3>
@@ -144,6 +144,34 @@ export function ClinicaForm({ defaultValues, onSubmit, isLoading, submitLabel = 
         </div>
       </div>
 
+      {/* Datos de cobro */}
+      <div className='space-y-4' data-tour='config-cobro'>
+        <h3 className='text-sm font-medium text-muted-foreground uppercase tracking-wide'>
+          Datos de cobro
+        </h3>
+        <p className='text-sm text-muted-foreground'>
+          Opcional. Se agregan al final del estado de cuenta que copiás para enviar por WhatsApp.
+        </p>
+
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+          <div className='space-y-2'>
+            <Label htmlFor='aliasTransferencia'>Alias o CBU/CVU</Label>
+            <Input id='aliasTransferencia' placeholder='Ej: mi.clinica.vet' {...register('aliasTransferencia')} />
+            {errors.aliasTransferencia && (
+              <p className='text-sm text-destructive'>{errors.aliasTransferencia.message}</p>
+            )}
+          </div>
+
+          <div className='space-y-2'>
+            <Label htmlFor='titularTransferencia'>Titular de la cuenta</Label>
+            <Input id='titularTransferencia' placeholder='Ej: Juan Pérez (Banco Nación)' {...register('titularTransferencia')} />
+            {errors.titularTransferencia && (
+              <p className='text-sm text-destructive'>{errors.titularTransferencia.message}</p>
+            )}
+          </div>
+        </div>
+      </div>
+
       <Button type='submit' disabled={isLoading} className='w-full sm:w-auto'>
         {isLoading ? 'Guardando...' : submitLabel}
       </Button>
@@ -158,5 +186,7 @@ export function clinicaToFormValues(clinica: Clinica): Partial<ClinicaFormValues
     telefono: clinica.telefono ?? '',
     direccion: clinica.direccion ?? '',
     colorPrimario: clinica.colorPrimario ?? '',
+    aliasTransferencia: clinica.aliasTransferencia ?? '',
+    titularTransferencia: clinica.titularTransferencia ?? '',
   };
 }

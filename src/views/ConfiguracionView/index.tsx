@@ -1,5 +1,6 @@
 import { Settings } from 'lucide-react';
 import { ClinicaForm, clinicaToFormValues } from '@/components/clinica/ClinicaForm';
+import { CambiarPasswordForm } from '@/components/configuracion/CambiarPasswordForm';
 import { useClinica, useUpdateClinica } from '@/hooks/useClinica';
 import type { ClinicaFormValues } from '@/lib/schemas';
 
@@ -36,6 +37,10 @@ export default function ConfiguracionView() {
           isLoading={isPending}
           submitLabel='Guardar cambios'
         />
+      </div>
+
+      <div className='rounded-lg border bg-card p-6' data-tour='config-seguridad'>
+        <CambiarPasswordForm />
       </div>
     </div>
   );

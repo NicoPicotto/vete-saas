@@ -14,14 +14,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -31,17 +23,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-  Calendar,
-  ClipboardPlus,
-  Edit,
-  Loader2,
-  Plus,
-  Trash2,
-} from 'lucide-react';
-import { format, isToday, startOfDay, endOfDay, addDays } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { Loader2, Plus } from 'lucide-react';
+import { startOfDay, endOfDay, addDays } from 'date-fns';
 import { TurnoFormDialog } from '@/components/turnos/TurnoFormDialog';
+import { DayView } from '@/components/turnos/DayView';
+import { WeekView } from '@/components/turnos/WeekView';
+import { MonthView } from '@/components/turnos/MonthView';
 import { HistoriaClinicaForm, type RecordatorioData } from '@/components/historia/HistoriaClinicaForm';
 import type { Turno } from '@/lib/types';
 import type { TurnoFormValues, HistoriaClinicaFormValues } from '@/lib/schemas';
@@ -90,10 +77,9 @@ export default function TurnosView() {
   }, [turnos]);
 
   const todosTurnos = useMemo(() => {
-    const hoy = startOfDay(new Date());
-    return turnos
-      .filter((t) => new Date(t.fechaHora) >= hoy)
-      .sort((a, b) => new Date(a.fechaHora).getTime() - new Date(b.fechaHora).getTime());
+    return [...turnos].sort(
+      (a, b) => new Date(a.fechaHora).getTime() - new Date(b.fechaHora).getTime()
+    );
   }, [turnos]);
 
   // ============================================
@@ -193,158 +179,8 @@ export default function TurnosView() {
     }
   };
 
-  // ============================================
-  // HELPERS DE DISPLAY
-  // ============================================
-
-  const getBadgeEstado = (estado: Turno['estado']) => {
-    switch (estado) {
-      case 'Confirmado':
-        return 'default';
-      case 'Completado':
-        return 'secondary';
-      case 'Cancelado':
-      case 'No se presentó':
-        return 'outline';
-      default:
-        return 'destructive'; // Pendiente
-    }
-  };
-
-  const getBadgeTipo = (tipo: Turno['tipo']) => {
-    return tipo === 'Consulta' ? 'default' : 'secondary';
-  };
-
-  const formatFechaHora = (fechaHora: Date) => {
-    const d = new Date(fechaHora);
-    return {
-      fecha: format(d, "d 'de' MMMM", { locale: es }),
-      hora: format(d, 'HH:mm'),
-      esHoy: isToday(d),
-    };
-  };
-
-  // ============================================
-  // RENDER TABLE
-  // ============================================
-
-  const renderTabla = (lista: Turno[]) => {
-    if (lista.length === 0) {
-      return (
-        <div className="text-center py-12 text-muted-foreground">
-          <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
-          <p>No hay turnos en este período</p>
-        </div>
-      );
-    }
-
-    return (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Fecha y Hora</TableHead>
-            <TableHead>Cliente</TableHead>
-            <TableHead>Mascota</TableHead>
-            <TableHead>Tipo</TableHead>
-            <TableHead>Estado</TableHead>
-            <TableHead>Notas</TableHead>
-            <TableHead className="text-right">Acciones</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {lista.map((turno) => {
-            const { fecha, hora, esHoy } = formatFechaHora(turno.fechaHora);
-            const puedeGenerarHistoria =
-              !!turno.mascotaId &&
-              turno.estado !== 'Cancelado' &&
-              turno.estado !== 'No se presentó';
-
-            return (
-              <TableRow key={turno.id}>
-                <TableCell>
-                  <div className="flex flex-col">
-                    <span className="font-medium">{hora}</span>
-                    <span className="text-sm text-muted-foreground">
-                      {esHoy ? 'Hoy' : fecha}
-                    </span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-col">
-                    <span className="font-medium">
-                      {turno.clienteNombre} {turno.clienteApellido}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {turno.clienteTelefono}
-                    </span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  {turno.mascotaNombre ? (
-                    <div className="flex flex-col">
-                      <span>{turno.mascotaNombre}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {turno.mascotaEspecie}
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="text-muted-foreground text-sm">—</span>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={getBadgeTipo(turno.tipo)}>{turno.tipo}</Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge variant={getBadgeEstado(turno.estado)}>{turno.estado}</Badge>
-                </TableCell>
-                <TableCell>
-                  {turno.notas ? (
-                    <span className="text-sm text-muted-foreground line-clamp-2 max-w-[180px]">
-                      {turno.notas}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground text-sm">—</span>
-                  )}
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
-                    {puedeGenerarHistoria && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setHistoriaFormTurno(turno)}
-                        title="Generar Historia Clínica"
-                      >
-                        <ClipboardPlus className="h-4 w-4 text-green-600" />
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleOpenEdit(turno)}
-                      title="Editar"
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setDeletingTurnoId(turno.id)}
-                      title="Eliminar"
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    );
-  };
-
   const deletingTurno = turnos.find((t) => t.id === deletingTurnoId);
+
 
   return (
     <div className="mb-6">
@@ -353,7 +189,7 @@ export default function TurnosView() {
           <h1 className="text-3xl font-bold">Turnos</h1>
           <p className="text-muted-foreground">Gestión de turnos y agenda de la clínica</p>
         </div>
-        <Button onClick={() => setIsTurnoFormOpen(true)}>
+        <Button data-tour="turnos-nuevo" onClick={() => setIsTurnoFormOpen(true)}>
           <Plus className="h-4 w-4 mr-2" />
           Nuevo Turno
         </Button>
@@ -371,7 +207,7 @@ export default function TurnosView() {
             </div>
           ) : (
             <Tabs defaultValue="hoy" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList data-tour="turnos-vistas" className="grid w-full grid-cols-3">
                 <TabsTrigger value="hoy">
                   Hoy
                   {turnosHoy.length > 0 && (
@@ -399,15 +235,30 @@ export default function TurnosView() {
               </TabsList>
 
               <TabsContent value="hoy" className="mt-6">
-                {renderTabla(turnosHoy)}
+                <DayView
+                  turnos={turnosHoy}
+                  onEdit={handleOpenEdit}
+                  onDelete={setDeletingTurnoId}
+                  onGenerarHistoria={setHistoriaFormTurno}
+                />
               </TabsContent>
 
               <TabsContent value="semana" className="mt-6">
-                {renderTabla(turnosSemana)}
+                <WeekView
+                  turnos={turnosSemana}
+                  onEdit={handleOpenEdit}
+                  onDelete={setDeletingTurnoId}
+                  onGenerarHistoria={setHistoriaFormTurno}
+                />
               </TabsContent>
 
               <TabsContent value="todos" className="mt-6">
-                {renderTabla(todosTurnos)}
+                <MonthView
+                  turnos={todosTurnos}
+                  onEdit={handleOpenEdit}
+                  onDelete={setDeletingTurnoId}
+                  onGenerarHistoria={setHistoriaFormTurno}
+                />
               </TabsContent>
             </Tabs>
           )}
