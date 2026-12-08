@@ -1,0 +1,6 @@
+-- =============================================
+-- ⚠️  Este archivo ya no es la fuente de verdad.
+-- El schema vive versionado en supabase/migrations/ (en orden por timestamp).
+--   Local:   npx supabase start && npx supabase db reset
+--   Remoto:  npx supabase link --project-ref <ref> && npx supabase db push
+-- =============================================
