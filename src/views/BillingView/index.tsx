@@ -15,6 +15,7 @@ import {
    CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { MARCA } from '@/lib/brand';
 
 const PLANS = [
    {
@@ -105,7 +106,7 @@ export default function BillingView() {
                <div>
                   <h1 className='text-2xl font-bold'>Suscripción</h1>
                   <p className='text-muted-foreground text-sm'>
-                     Gestioná tu plan de VeteVite
+                     Gestioná tu plan de {MARCA.nombre}
                   </p>
                </div>
             </div>
@@ -168,7 +169,7 @@ export default function BillingView() {
                   <div className='flex items-center gap-3'>
                      <Badge variant='destructive'>Vencida</Badge>
                      <span className='text-sm text-muted-foreground'>
-                        Suscribite para continuar usando VeteVite
+                        Suscribite para continuar usando {MARCA.nombre}
                      </span>
                   </div>
                )}

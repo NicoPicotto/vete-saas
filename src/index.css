@@ -125,7 +125,7 @@
 /* ============================================
    Guías (driver.js) — usan el color de marca de la clínica (--primary)
    ============================================ */
-.driver-popover.vetevite-tour {
+.driver-popover.hocico-tour {
   background: var(--popover);
   color: var(--popover-foreground);
   border: 1px solid var(--border);
@@ -135,28 +135,28 @@
   max-width: 360px;
   font-family: inherit;
 }
-.vetevite-tour .driver-popover-title {
+.hocico-tour .driver-popover-title {
   font-size: 1rem;
   font-weight: 600;
   font-family: inherit;
 }
-.vetevite-tour .driver-popover-description {
+.hocico-tour .driver-popover-description {
   margin-top: 0.35rem;
   font-size: 0.875rem;
   line-height: 1.5;
   color: var(--muted-foreground);
   font-family: inherit;
 }
-.vetevite-tour .driver-popover-description em {
+.hocico-tour .driver-popover-description em {
   display: inline-block;
   margin-top: 0.35rem;
   color: var(--foreground);
 }
-.vetevite-tour .driver-popover-progress-text {
+.hocico-tour .driver-popover-progress-text {
   font-size: 0.75rem;
   color: var(--muted-foreground);
 }
-.vetevite-tour .driver-popover-footer button {
+.hocico-tour .driver-popover-footer button {
   font-family: inherit;
   font-size: 0.8125rem;
   text-shadow: none;
@@ -166,14 +166,14 @@
   background: var(--background);
   color: var(--foreground);
 }
-.vetevite-tour .driver-popover-footer .driver-popover-next-btn {
+.hocico-tour .driver-popover-footer .driver-popover-next-btn {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--primary-foreground);
 }
-.vetevite-tour .driver-popover-footer button:hover {
+.hocico-tour .driver-popover-footer button:hover {
   filter: brightness(0.95);
 }
-.vetevite-tour .driver-popover-close-btn {
+.hocico-tour .driver-popover-close-btn {
   color: var(--muted-foreground);
 }

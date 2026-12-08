@@ -64,7 +64,7 @@ export function iniciarTour(id: TourId, onFin?: () => void): boolean {
     nextBtnText: 'Siguiente',
     prevBtnText: 'Anterior',
     doneBtnText: '¡Listo!',
-    popoverClass: 'vetevite-tour',
+    popoverClass: 'hocico-tour',
     overlayOpacity: 0.5,
     stagePadding: 6,
     stageRadius: 8,

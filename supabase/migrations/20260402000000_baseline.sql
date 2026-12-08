@@ -1,5 +1,5 @@
 -- =============================================
--- VeteVite SaaS - Migración base
+-- Hocico - Migración base
 -- =============================================
 -- Versión: 2.0.0 (SaaS) + subscriptions + color_primario
 -- Fecha: 2026-04-02 (reconstruida 2026-12-08)

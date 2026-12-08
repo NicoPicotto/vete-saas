@@ -1,7 +1,9 @@
-// Contenido de las guías (tours) de VeteVite.
+// Contenido de las guías (tours) de la app.
 // Cada paso apunta a un elemento con data-tour="..." en la vista. Si un paso no tiene `ancla`,
 // se muestra centrado en pantalla. Los textos aceptan HTML simple (<em>, <strong>, <br>).
 // Para editar textos no hace falta tocar la lógica (TourManager.tsx).
+
+import { MARCA } from '@/lib/brand';
 
 export type TourId =
   | 'inicio'
@@ -38,7 +40,7 @@ export const TOURS: Record<TourId, Tour> = {
     centrarSiNoHayAncla: true,
     pasos: [
       {
-        titulo: '¡Bienvenido/a a VeteVite! 🐾',
+        titulo: `¡Bienvenido/a a ${MARCA.nombre}! 🐾`,
         texto:
           'En un minuto te mostramos para qué sirve cada sección. Podés cerrar la guía cuando quieras y volver a verla desde el botón <strong>?</strong> de arriba a la derecha.',
       },

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { MARCA } from '@/lib/brand';
 
 export default function RecuperarPasswordView() {
   const { resetPassword } = useAuth();
@@ -35,7 +36,8 @@ export default function RecuperarPasswordView() {
       <div className='w-full max-w-sm space-y-6'>
         <div className='flex flex-col items-center gap-2 text-center'>
           <PawPrint className='h-8 w-8 text-primary' />
-          <h1 className='text-2xl font-bold'>VeteVite</h1>
+          <h1 className='text-2xl font-bold'>{MARCA.nombre}</h1>
+          <p className='text-sm text-muted-foreground'>{MARCA.bajada}</p>
         </div>
 
         <Card>

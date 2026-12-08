@@ -3,6 +3,7 @@ import { PawPrint } from 'lucide-react';
 import { ClinicaForm } from '@/components/clinica/ClinicaForm';
 import { useUpdateClinica } from '@/hooks/useClinica';
 import type { ClinicaFormValues } from '@/lib/schemas';
+import { MARCA } from '@/lib/brand';
 
 export default function OnboardingView() {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ export default function OnboardingView() {
           <ClinicaForm
             onSubmit={handleSubmit}
             isLoading={isPending}
-            submitLabel='Comenzar a usar VeteVite'
+            submitLabel={`Comenzar a usar ${MARCA.nombre}`}
           />
         </div>
       </div>
