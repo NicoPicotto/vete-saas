@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MARCA } from '@/lib/brand';
+import { RevisarEmail } from '@/components/auth/RevisarEmail';
 
 export default function RegisterView() {
   const navigate = useNavigate();
@@ -16,6 +17,8 @@ export default function RegisterView() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
+  // Email al que se envió la confirmación (muestra la pantalla "Revisá tu email")
+  const [enviadoA, setEnviadoA] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,11 +34,22 @@ export default function RegisterView() {
     }
 
     setLoading(true);
-    const { error } = await signUp(email, password);
+    const { data, error } = await signUp(email, password);
 
     if (error) {
-      toast.error(error.message);
+      toast.error(
+        error.message.toLowerCase().includes('already registered')
+          ? 'Ya existe una cuenta con ese email. Iniciá sesión.'
+          : `No pudimos crear la cuenta: ${error.message}`,
+      );
       setLoading(false);
+      return;
+    }
+
+    // Con confirmación de email activada (producción) no hay sesión hasta confirmar
+    if (!data.session) {
+      setLoading(false);
+      setEnviadoA(email);
       return;
     }
 
@@ -51,6 +65,14 @@ export default function RegisterView() {
           <p className='text-sm text-muted-foreground'>{MARCA.bajada}</p>
         </div>
 
+        {enviadoA ? (
+          <RevisarEmail
+            email={enviadoA}
+            motivo='registro'
+            onVolver={() => navigate('/login')}
+            textoVolver='Ya confirmé, ir a iniciar sesión'
+          />
+        ) : (
         <Card>
           <CardHeader>
             <CardTitle>Crear cuenta</CardTitle>
@@ -120,6 +142,7 @@ export default function RegisterView() {
             </form>
           </CardContent>
         </Card>
+        )}
       </div>
     </div>
   );

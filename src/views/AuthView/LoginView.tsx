@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MARCA } from '@/lib/brand';
+import { RevisarEmail } from '@/components/auth/RevisarEmail';
 
 export default function LoginView() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function LoginView() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [sinConfirmar, setSinConfirmar] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -23,8 +25,13 @@ export default function LoginView() {
     const { error } = await signIn(email, password);
 
     if (error) {
-      toast.error('Credenciales incorrectas. Verificá tu email y contraseña.');
       setLoading(false);
+      // La cuenta existe pero todavía no confirmó el email
+      if (error.code === 'email_not_confirmed' || error.message.toLowerCase().includes('not confirmed')) {
+        setSinConfirmar(true);
+        return;
+      }
+      toast.error('Credenciales incorrectas. Verificá tu email y contraseña.');
       return;
     }
 
@@ -40,6 +47,14 @@ export default function LoginView() {
           <p className='text-sm text-muted-foreground'>{MARCA.bajada}</p>
         </div>
 
+        {sinConfirmar ? (
+          <RevisarEmail
+            email={email}
+            motivo='sin-confirmar'
+            onVolver={() => setSinConfirmar(false)}
+            textoVolver='Volver al inicio de sesión'
+          />
+        ) : (
         <Card>
           <CardHeader>
             <CardTitle>Iniciar sesión</CardTitle>
@@ -93,6 +108,7 @@ export default function LoginView() {
             </form>
           </CardContent>
         </Card>
+        )}
       </div>
     </div>
   );

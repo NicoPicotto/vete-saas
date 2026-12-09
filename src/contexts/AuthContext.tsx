@@ -11,7 +11,11 @@ interface AuthContextValue {
   signOut: () => ReturnType<typeof supabase.auth.signOut>;
   resetPassword: (email: string) => ReturnType<typeof supabase.auth.resetPasswordForEmail>;
   updatePassword: (password: string) => ReturnType<typeof supabase.auth.updateUser>;
+  resendConfirmation: (email: string) => ReturnType<typeof supabase.auth.resend>;
 }
+
+// A dónde vuelve el usuario al tocar el link de confirmación del email
+const urlConfirmacion = () => `${window.location.origin}/`;
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -40,7 +44,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     supabase.auth.signInWithPassword({ email, password });
 
   const signUp = (email: string, password: string) =>
-    supabase.auth.signUp({ email, password });
+    supabase.auth.signUp({ email, password, options: { emailRedirectTo: urlConfirmacion() } });
+
+  const resendConfirmation = (email: string) =>
+    supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: urlConfirmacion() } });
 
   const signOut = () => supabase.auth.signOut();
 
@@ -53,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     supabase.auth.updateUser({ password });
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut, resetPassword, updatePassword }}>
+    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut, resetPassword, updatePassword, resendConfirmation }}>
       {children}
     </AuthContext.Provider>
   );
