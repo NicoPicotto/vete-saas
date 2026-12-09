@@ -26,8 +26,6 @@ export const router = createBrowserRouter([
   { path: '/register', element: <RegisterView /> },
   { path: '/recuperar-password', element: <RecuperarPasswordView /> },
   { path: '/nueva-password', element: <NuevaPasswordView /> },
-  { path: '/terminos', element: page(() => import('@/views/LegalView/TerminosView')) },
-  { path: '/privacidad', element: page(() => import('@/views/LegalView/PrivacidadView')) },
   // Rutas protegidas (requieren auth)
   {
     element: <AuthGuard />,

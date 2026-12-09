@@ -9,7 +9,11 @@ RewriteCond %{HTTPS} !=on
 RewriteCond %{REQUEST_URI} !^/\.well-known/
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-# 2. SPA (React Router): los archivos reales se sirven tal cual;
+# 2. Términos y Privacidad viven en la landing: los links viejos redirigen
+RewriteRule ^terminos/?$ https://hocico.ar/terminos [R=301,L]
+RewriteRule ^privacidad/?$ https://hocico.ar/privacidad [R=301,L]
+
+# 3. SPA (React Router): los archivos reales se sirven tal cual;
 #    cualquier otra ruta (/clientes, /ventas/123, ...) devuelve la app
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
@@ -17,7 +21,7 @@ RewriteRule ^ - [L]
 RewriteRule ^ index.html [L]
 
 <IfModule mod_headers.c>
-  # 3. Caché: index.html siempre fresco (los deploys se ven al instante);
+  # 4. Caché: index.html siempre fresco (los deploys se ven al instante);
   #    JS/CSS llevan un hash en el nombre, se pueden cachear un año
   <FilesMatch "index\.html$">
     Header set Cache-Control "no-cache"

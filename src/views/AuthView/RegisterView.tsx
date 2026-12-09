@@ -101,13 +101,13 @@ export default function RegisterView() {
 
               <p className='text-center text-xs text-muted-foreground'>
                 Al crear tu cuenta aceptás los{' '}
-                <Link to='/terminos' target='_blank' className='underline underline-offset-4'>
+                <a href={MARCA.terminosUrl} target='_blank' rel='noopener' className='underline underline-offset-4'>
                   Términos y Condiciones
-                </Link>{' '}
+                </a>{' '}
                 y la{' '}
-                <Link to='/privacidad' target='_blank' className='underline underline-offset-4'>
+                <a href={MARCA.privacidadUrl} target='_blank' rel='noopener' className='underline underline-offset-4'>
                   Política de Privacidad
-                </Link>
+                </a>
                 .
               </p>
 
