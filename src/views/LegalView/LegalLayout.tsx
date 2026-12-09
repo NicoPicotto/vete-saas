@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { PawPrint } from 'lucide-react';
 import { LEGAL } from './legalData';
 
-// ⚠️ Datos del titular del servicio: completar en legalData.ts antes de publicar.
+// Datos del titular del servicio: en legalData.ts.
 // Los textos son un borrador de buena fe, NO asesoramiento legal: revisarlos con un/a abogado/a.
 
 export interface LegalSection {

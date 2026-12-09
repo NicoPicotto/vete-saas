@@ -1,13 +1,13 @@
 import { MARCA } from '@/lib/brand';
 
 // Datos del titular del servicio para Términos y Privacidad.
-// ⚠️ Completar los campos entre corchetes antes de publicar y revisar los textos con un/a abogado/a.
+// Los textos son un borrador de buena fe: conviene que los revise un/a abogado/a.
 export const LEGAL = {
   producto: MARCA.nombre,
-  razonSocial: '[RAZÓN SOCIAL O NOMBRE DEL TITULAR]',
-  cuit: '[CUIT]',
-  domicilio: '[DOMICILIO LEGAL]',
-  jurisdiccion: '[CIUDAD], Provincia de [PROVINCIA]',
+  razonSocial: 'Nicolas Picotto',
+  cuit: '27-33366683-4',
+  domicilio: 'Pasaje Rivadavia 32, General Deheza, Provincia de Córdoba',
+  jurisdiccion: 'General Deheza, Provincia de Córdoba',
   email: MARCA.email,
   ultimaActualizacion: '8 de diciembre de 2026',
   diasConservacionTrasBaja: 90,

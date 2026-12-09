@@ -52,7 +52,7 @@ const secciones: LegalSection[] = [
       <>
         <p>Para funcionar usamos proveedores que tratan datos por nuestra cuenta y bajo deber de confidencialidad:</p>
         <ul>
-          <li><strong>Supabase</strong>: base de datos, autenticación y almacenamiento de archivos. Servidores en [REGIÓN DEL PROYECTO].</li>
+          <li><strong>Supabase</strong>: base de datos, autenticación y almacenamiento de archivos. Servidores en São Paulo, Brasil.</li>
           <li><strong>Vercel</strong>: alojamiento de la aplicación web.</li>
           <li><strong>MercadoPago</strong>: procesamiento de pagos de la suscripción. Nosotros no vemos ni guardamos datos de tarjetas.</li>
         </ul>
