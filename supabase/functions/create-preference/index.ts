@@ -8,6 +8,13 @@ const corsHeaders = {
 };
 
 
+// Respuesta de error: `error` es SIEMPRE un texto en español para mostrar al usuario
+const errorJson = (mensaje: string, status: number) =>
+  new Response(JSON.stringify({ error: mensaje }), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -15,7 +22,7 @@ serve(async (req) => {
 
   try {
     const authHeader = req.headers.get('Authorization');
-    if (!authHeader) return new Response('Unauthorized', { status: 401 });
+    if (!authHeader) return errorJson('Tu sesión venció. Volvé a iniciar sesión.', 401);
 
     const token = authHeader.replace('Bearer ', '');
 
@@ -25,14 +32,19 @@ serve(async (req) => {
     );
 
     const { data: { user }, error: userError } = await supabase.auth.getUser(token);
-    if (userError || !user) return new Response('Unauthorized', { status: 401 });
+    if (userError || !user) return errorJson('Tu sesión venció. Volvé a iniciar sesión.', 401);
 
     const { plan } = await req.json();
-    if (!isPlanId(plan)) return new Response('Plan inválido', { status: 400 });
+    if (!isPlanId(plan)) return errorJson('El plan elegido no es válido.', 400);
     const planData = PLANS[plan];
 
-    const appUrl = Deno.env.get('APP_URL')!;
-    const mpAccessToken = Deno.env.get('MP_ACCESS_TOKEN')!;
+    const appUrl = Deno.env.get('APP_URL');
+    const mpAccessToken = Deno.env.get('MP_ACCESS_TOKEN');
+    if (!appUrl || !mpAccessToken) {
+      // Configuración incompleta: el detalle queda en los logs, la persona ve un mensaje claro
+      console.error('create-preference: faltan secrets', { APP_URL: !!appUrl, MP_ACCESS_TOKEN: !!mpAccessToken });
+      return errorJson('Los pagos todavía no están habilitados. Escribinos a hola@hocico.ar y lo resolvemos.', 503);
+    }
 
     const preference = {
       items: [{
@@ -60,22 +72,18 @@ serve(async (req) => {
       body: JSON.stringify(preference),
     });
 
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
 
-    if (!res.ok) {
-      return new Response(JSON.stringify({ error: data }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    if (!res.ok || !data.init_point) {
+      console.error('create-preference: MercadoPago rechazó la preferencia', res.status, JSON.stringify(data));
+      return errorJson('MercadoPago no pudo iniciar el pago. Probá de nuevo en unos minutos.', 502);
     }
 
     return new Response(JSON.stringify({ init_point: data.init_point }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    console.error('create-preference: error inesperado', err);
+    return errorJson('No pudimos iniciar el pago. Probá de nuevo en unos minutos.', 500);
   }
 });

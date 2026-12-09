@@ -77,9 +77,15 @@ export default function BillingView() {
             },
          );
 
-         const data = await res.json();
-         if (!res.ok)
-            throw new Error(data.error ?? "Error al crear la preferencia");
+         const data = await res.json().catch(() => ({}));
+         if (!res.ok || !data.init_point) {
+            // `error` debería ser texto; si no lo es, no mostramos un "[object Object]"
+            throw new Error(
+               typeof data.error === "string"
+                  ? data.error
+                  : "No pudimos iniciar el pago. Probá de nuevo en unos minutos.",
+            );
+         }
 
          window.location.href = data.init_point;
       } catch (err: unknown) {
