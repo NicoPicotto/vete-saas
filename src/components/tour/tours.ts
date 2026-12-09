@@ -40,7 +40,7 @@ export const TOURS: Record<TourId, Tour> = {
     centrarSiNoHayAncla: true,
     pasos: [
       {
-        titulo: `¡Bienvenido/a a ${MARCA.nombre}! 🐾`,
+        titulo: `¡Bienvenido/a a ${MARCA.nombre}!`,
         texto:
           'En un minuto te mostramos para qué sirve cada sección. Podés cerrar la guía cuando quieras y volver a verla desde el botón <strong>?</strong> de arriba a la derecha.',
       },
@@ -116,7 +116,7 @@ export const TOURS: Record<TourId, Tour> = {
         lado: 'bottom',
         titulo: '¿Dudas?',
         texto:
-          'Desde acá podés volver a ver esta guía o la de la sección en la que estés. La primera vez que entres a cada sección vas a ver una guía cortita. ¡A trabajar! 🐾',
+          'Desde acá podés volver a ver esta guía o la de la sección en la que estés. La primera vez que entres a cada sección vas a ver una guía cortita. ¡A trabajar!',
       },
     ],
   },

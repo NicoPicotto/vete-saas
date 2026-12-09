@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { PawPrint } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -8,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { MARCA } from '@/lib/brand';
+import { Logotipo } from '@/components/brand/Marca';
 import { RevisarEmail } from '@/components/auth/RevisarEmail';
 
 export default function LoginView() {
@@ -42,8 +42,9 @@ export default function LoginView() {
     <div className='flex min-h-screen items-center justify-center bg-muted/40 px-4'>
       <div className='w-full max-w-sm space-y-6'>
         <div className='flex flex-col items-center gap-2 text-center'>
-          <PawPrint className='h-8 w-8 text-primary' />
-          <h1 className='text-2xl font-bold'>{MARCA.nombre}</h1>
+          <h1>
+            <Logotipo />
+          </h1>
           <p className='text-sm text-muted-foreground'>{MARCA.bajada}</p>
         </div>
 

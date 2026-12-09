@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom';
-import { PawPrint } from 'lucide-react';
 import { ClinicaForm } from '@/components/clinica/ClinicaForm';
 import { useUpdateClinica } from '@/hooks/useClinica';
 import type { ClinicaFormValues } from '@/lib/schemas';
 import { MARCA } from '@/lib/brand';
+import { Logotipo } from '@/components/brand/Marca';
 
 export default function OnboardingView() {
   const navigate = useNavigate();
@@ -20,10 +20,8 @@ export default function OnboardingView() {
       <div className='w-full max-w-lg space-y-8'>
         {/* Header */}
         <div className='text-center space-y-2'>
-          <div className='flex justify-center'>
-            <div className='rounded-full bg-primary/10 p-3'>
-              <PawPrint className='h-8 w-8 text-primary' />
-            </div>
+          <div className='flex justify-center pb-2'>
+            <Logotipo />
           </div>
           <h1 className='text-2xl font-bold'>¡Bienvenido!</h1>
           <p className='text-muted-foreground'>

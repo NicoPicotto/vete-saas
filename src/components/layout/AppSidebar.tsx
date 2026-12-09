@@ -62,7 +62,13 @@ export function AppSidebar() {
       <Sidebar>
          <SidebarHeader>
             <div className='flex items-center gap-2 px-2 py-1'>
-               <PawPrint className='h-6 w-6 text-primary' />
+               {/* Zona de la clínica (no de Hocico): su inicial en el color de marca que eligió */}
+               <span
+                  aria-hidden='true'
+                  className='flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground'
+               >
+                  {clinicaNombre.trim().charAt(0).toUpperCase() || 'C'}
+               </span>
                <span className='text-md font-bold truncate'>{clinicaNombre}</span>
             </div>
          </SidebarHeader>
