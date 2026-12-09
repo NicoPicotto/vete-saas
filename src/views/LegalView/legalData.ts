@@ -9,7 +9,7 @@ export const LEGAL = {
   domicilio: '[DOMICILIO LEGAL]',
   jurisdiccion: '[CIUDAD], Provincia de [PROVINCIA]',
   email: MARCA.email,
-  ultimaActualizacion: '[FECHA DE PUBLICACIÓN]',
+  ultimaActualizacion: '8 de diciembre de 2026',
   diasConservacionTrasBaja: 90,
   precios: { mensual: '$36.000', anual: '$360.000' },
 } as const;
