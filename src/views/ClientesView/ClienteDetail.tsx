@@ -83,7 +83,7 @@ import type {
 import type { ItemPago, Recordatorio } from "@/lib/types";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
-import { calcularEdad } from "@/lib/utils";
+import { calcularEdad, formatMonto } from "@/lib/utils";
 
 export default function ClienteDetail() {
    const { id } = useParams<{ id: string }>();
@@ -467,7 +467,7 @@ export default function ClienteDetail() {
                            <span
                               className={`font-bold text-lg ${cliente.saldoPendiente > 0 ? "text-destructive" : "text-green-600"}`}
                            >
-                              ${cliente.saldoPendiente.toLocaleString()}
+                              {formatMonto(cliente.saldoPendiente)}
                            </span>
                         </div>
                      </div>
@@ -642,16 +642,13 @@ export default function ClienteDetail() {
                                  </TableCell>
                                  <TableCell>{item.descripcion}</TableCell>
                                  <TableCell className='text-right'>
-                                    ${Math.round(item.monto).toLocaleString()}
+                                    {formatMonto(item.monto)}
                                  </TableCell>
                                  <TableCell className='text-right text-green-600'>
-                                    $
-                                    {Math.round(
-                                       item.montoPagado,
-                                    ).toLocaleString()}
+                                    {formatMonto(item.montoPagado)}
                                  </TableCell>
                                  <TableCell className='text-right font-bold text-destructive'>
-                                    ${Math.round(pendiente).toLocaleString()}
+                                    {formatMonto(pendiente)}
                                  </TableCell>
                                  <TableCell>
                                     <Badge
@@ -964,7 +961,7 @@ export default function ClienteDetail() {
                                     )}
                                  </TableCell>
                                  <TableCell className='text-right font-semibold'>
-                                    ${venta.total}
+                                    {formatMonto(venta.total)}
                                  </TableCell>
                                  <TableCell>{estadoBadge}</TableCell>
                                  <TableCell className='text-right'>

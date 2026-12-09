@@ -24,6 +24,7 @@ import type { ClienteFormValues } from "@/lib/schemas";
 import { useClientes, useCreateCliente } from "@/hooks/useClientes";
 import { useMascotas } from "@/hooks/useMascotas";
 import { useItemsPago } from "@/hooks/usePagos";
+import { formatMonto } from '@/lib/utils';
 
 export default function ClientesView() {
    // TanStack Query hooks para clientes desde Supabase
@@ -211,7 +212,7 @@ export default function ClientesView() {
                                  <TableCell>
                                     {tieneSaldo ? (
                                        <span className='font-semibold text-destructive'>
-                                          ${saldo.toLocaleString()}
+                                          {formatMonto(saldo)}
                                        </span>
                                     ) : (
                                        <span className='text-muted-foreground'>

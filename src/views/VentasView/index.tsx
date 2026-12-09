@@ -14,6 +14,7 @@ import { useItemsPago, useCreatePagoParcial } from '@/hooks/usePagos';
 import { PagoParcialForm } from '@/components/pagos/PagoParcialForm';
 import type { EstadoPago, ItemPago } from '@/lib/types';
 import type { PagoParcialFormValues } from '@/lib/schemas';
+import { formatMonto } from '@/lib/utils';
 
 export default function VentasView() {
   const { data: ventas = [], isLoading, error } = useVentas();
@@ -182,7 +183,7 @@ export default function VentasView() {
                         {getClienteNombre(venta.clienteId)}
                       </TableCell>
                       <TableCell className="text-right font-semibold">
-                        ${venta.total}
+                        {formatMonto(venta.total)}
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className={

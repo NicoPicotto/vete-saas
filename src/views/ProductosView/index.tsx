@@ -31,6 +31,7 @@ import {
   useUpdateProducto,
   useDeleteProducto,
 } from '@/hooks/useProductos';
+import { formatMonto, formatCantidad } from '@/lib/utils';
 
 export default function ProductosView() {
   const { data: productos = [], isLoading, error } = useProductos();
@@ -236,9 +237,9 @@ export default function ProductosView() {
                       <TableCell>
                         <Badge variant="outline">{producto.categoria}</Badge>
                       </TableCell>
-                      <TableCell className="text-right">{producto.cantidadExistente}</TableCell>
-                      <TableCell className="text-right">{producto.cantidadIdeal}</TableCell>
-                      <TableCell className="text-right">${producto.precioVenta}</TableCell>
+                      <TableCell className="text-right">{formatCantidad(producto.cantidadExistente)}</TableCell>
+                      <TableCell className="text-right">{formatCantidad(producto.cantidadIdeal)}</TableCell>
+                      <TableCell className="text-right">{formatMonto(producto.precioVenta)}</TableCell>
                       <TableCell>{getStockBadge(producto)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">

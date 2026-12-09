@@ -5,6 +5,7 @@ import { TrendingUp } from 'lucide-react';
 import type { Venta } from '@/lib/types';
 import { subMonths, startOfMonth, endOfMonth, format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { formatMonto } from '@/lib/utils';
 
 interface Props {
   ventas: Venta[];
@@ -54,7 +55,7 @@ export default function VentasPorMesChart({ ventas }: Props) {
               width={40}
             />
             <Tooltip
-              formatter={(value) => [`$${Number(value).toLocaleString()}`, 'Total']}
+              formatter={(value) => [formatMonto(Number(value)), 'Total']}
               labelStyle={{ fontWeight: 600 }}
               contentStyle={{ borderRadius: 8, fontSize: 13 }}
             />

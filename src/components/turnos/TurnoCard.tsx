@@ -41,17 +41,20 @@ export function TurnoCard({
   const horaStr = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
 
   return (
-    <div className="group flex items-start gap-2 p-2 rounded-md border bg-card hover:bg-accent/30 transition-colors">
-      {showTime && (
-        <span className="text-xs font-mono font-medium text-muted-foreground pt-0.5 min-w-[36px] shrink-0">
-          {horaStr}
-        </span>
-      )}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-1.5 flex-wrap">
+    <div className="group relative p-2 rounded-md border bg-card hover:bg-accent/30 transition-colors">
+      {/* Layout vertical: entra bien también en las columnas angostas de la vista semanal */}
+      <div className="min-w-0">
+        <div className="flex items-baseline gap-1.5 min-w-0">
+          {showTime && (
+            <span className="text-xs font-mono font-medium text-muted-foreground shrink-0">
+              {horaStr}
+            </span>
+          )}
           <span className="font-medium text-sm truncate">
             {turno.clienteNombre} {turno.clienteApellido}
           </span>
+        </div>
+        <div className="flex flex-wrap gap-1 mt-1">
           <Badge
             variant={turno.tipo === 'Consulta' ? 'default' : 'secondary'}
             className="text-xs h-4 px-1"
@@ -63,7 +66,7 @@ export function TurnoCard({
           </Badge>
         </div>
         {turno.mascotaNombre && (
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-1 truncate">
             {turno.mascotaNombre} · {turno.mascotaEspecie}
           </p>
         )}
@@ -71,7 +74,8 @@ export function TurnoCard({
           <p className="text-xs text-muted-foreground mt-0.5 truncate">{turno.notas}</p>
         )}
       </div>
-      <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+      {/* Acciones flotantes: aparecen al pasar el mouse sin ocupar ancho (las columnas de la vista semanal son angostas) */}
+      <div className="absolute top-1 right-1 flex gap-0.5 rounded-md border bg-card shadow-sm opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
         {puedeGenerarHistoria && (
           <Button
             variant="ghost"

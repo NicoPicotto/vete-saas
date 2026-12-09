@@ -21,6 +21,7 @@ import { useVenta, useDeleteVenta } from '@/hooks/useVentas';
 import { useCliente } from '@/hooks/useClientes';
 import { useProductos } from '@/hooks/useProductos';
 import type { EstadoPago } from '@/lib/types';
+import { formatMonto, formatCantidad } from '@/lib/utils';
 
 export default function VentaDetail() {
   const { id } = useParams<{ id: string }>();
@@ -133,12 +134,12 @@ export default function VentaDetail() {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Total</p>
-              <p className="text-2xl font-bold">${venta.total}</p>
+              <p className="text-2xl font-bold">{formatMonto(venta.total)}</p>
             </div>
             {venta.descuento > 0 && (
               <div>
                 <p className="text-sm text-muted-foreground">Descuento aplicado</p>
-                <p className="font-medium text-emerald-700">-${venta.descuento}</p>
+                <p className="font-medium text-emerald-700">-{formatMonto(venta.descuento)}</p>
               </div>
             )}
             <div>
@@ -240,10 +241,10 @@ export default function VentaDetail() {
                           ? getProductoNombre(item.productoId)
                           : (item.nombre ?? 'Ítem personalizado')}
                       </TableCell>
-                      <TableCell className="text-right">${item.precioUnitario}</TableCell>
-                      <TableCell className="text-center">{item.cantidad}</TableCell>
+                      <TableCell className="text-right">{formatMonto(item.precioUnitario)}</TableCell>
+                      <TableCell className="text-center">{formatCantidad(item.cantidad)}</TableCell>
                       <TableCell className="text-right font-semibold">
-                        ${item.subtotal}
+                        {formatMonto(item.subtotal)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -253,7 +254,7 @@ export default function VentaDetail() {
                         Descuento:
                       </TableCell>
                       <TableCell className="text-right text-emerald-700 font-medium">
-                        -${venta.descuento}
+                        -{formatMonto(venta.descuento)}
                       </TableCell>
                     </TableRow>
                   )}
@@ -262,7 +263,7 @@ export default function VentaDetail() {
                       TOTAL:
                     </TableCell>
                     <TableCell className="text-right font-bold text-lg">
-                      ${venta.total}
+                      {formatMonto(venta.total)}
                     </TableCell>
                   </TableRow>
                 </TableBody>

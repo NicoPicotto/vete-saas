@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ventaSchema, type VentaFormValues } from "@/lib/schemas";
 import type { Producto, MetodoPago } from "@/lib/types";
-import { fechaToInput, parseFechaDB } from "@/lib/utils";
+import { fechaToInput, parseFechaDB, formatMonto, formatCantidad } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
    Card,
@@ -145,7 +145,7 @@ export function VentaForm({
       .filter((p) => p.cantidadExistente > 0)
       .map((p) => ({
          value: `${p.nombre} ${p.categoria}`.toLowerCase(),
-         label: `${p.nombre} - $${p.precioVenta} (Stock: ${p.cantidadExistente})`,
+         label: `${p.nombre} - ${formatMonto(p.precioVenta)} (Stock: ${formatCantidad(p.cantidadExistente)})`,
          id: p.id,
       }));
 
@@ -180,7 +180,7 @@ export function VentaForm({
       // Verificar stock disponible
       if (cantidad > producto.cantidadExistente) {
          toast.error(
-            `Stock insuficiente. Solo hay ${producto.cantidadExistente} unidades disponibles.`,
+            `Stock insuficiente. Solo hay ${formatCantidad(producto.cantidadExistente)} unidades disponibles.`,
          );
          return;
       }
@@ -196,7 +196,7 @@ export function VentaForm({
 
          if (newCantidad > producto.cantidadExistente) {
             toast.error(
-               `Stock insuficiente. Solo hay ${producto.cantidadExistente} unidades disponibles.`,
+               `Stock insuficiente. Solo hay ${formatCantidad(producto.cantidadExistente)} unidades disponibles.`,
             );
             return;
          }
@@ -513,7 +513,7 @@ export function VentaForm({
                            />
                            {descuentoTipo === "%" && descuentoValor > 0 && (
                               <span className='text-sm text-muted-foreground'>
-                                 = ${descuentoCalculado}
+                                 = {formatMonto(descuentoCalculado)}
                               </span>
                            )}
                         </div>
@@ -692,10 +692,10 @@ export function VentaForm({
                                        )}
                                     </TableCell>
                                     <TableCell className='text-right'>
-                                       ${getPrecioUnitario(item)}
+                                       {formatMonto(getPrecioUnitario(item))}
                                     </TableCell>
                                     <TableCell className='text-center'>
-                                       {item.cantidad}
+                                       {formatCantidad(item.cantidad)}
                                     </TableCell>
                                     <TableCell className='text-right font-semibold'>
                                        $
@@ -723,7 +723,7 @@ export function VentaForm({
                                     Subtotal:
                                  </TableCell>
                                  <TableCell className='text-right font-medium'>
-                                    ${subtotal}
+                                    {formatMonto(subtotal)}
                                  </TableCell>
                                  <TableCell />
                               </TableRow>
@@ -741,7 +741,7 @@ export function VentaForm({
                                        :
                                     </TableCell>
                                     <TableCell className='text-right text-amber-700 font-medium'>
-                                       ${recargo}
+                                       {formatMonto(recargo)}
                                     </TableCell>
                                     <TableCell />
                                  </TableRow>
@@ -760,7 +760,7 @@ export function VentaForm({
                                        :
                                     </TableCell>
                                     <TableCell className='text-right text-emerald-700 font-medium'>
-                                       -${descuentoCalculado}
+                                       -{formatMonto(descuentoCalculado)}
                                     </TableCell>
                                     <TableCell />
                                  </TableRow>
@@ -775,7 +775,7 @@ export function VentaForm({
                                     TOTAL:
                                  </TableCell>
                                  <TableCell className='text-right font-bold text-lg'>
-                                    ${total}
+                                    {formatMonto(total)}
                                  </TableCell>
                                  <TableCell />
                               </TableRow>

@@ -39,6 +39,7 @@ import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
+import { formatMonto } from '@/lib/utils';
 
 export default function PagosView() {
   const navigate = useNavigate();
@@ -281,7 +282,7 @@ export default function PagosView() {
                           <div className="text-right">
                             <p className="text-sm text-muted-foreground">Saldo Total</p>
                             <p className="text-2xl font-bold text-destructive">
-                              ${Math.round(cliente.saldoPendiente).toLocaleString()}
+                              {formatMonto(cliente.saldoPendiente)}
                             </p>
                           </div>
                           <Button
@@ -324,13 +325,13 @@ export default function PagosView() {
                                   {format(item.fecha, 'dd/MM/yyyy', { locale: es })}
                                 </TableCell>
                                 <TableCell className="text-right">
-                                  ${Math.round(item.monto).toLocaleString()}
+                                  {formatMonto(item.monto)}
                                 </TableCell>
                                 <TableCell className="text-right text-green-600">
-                                  ${Math.round(item.montoPagado).toLocaleString()}
+                                  {formatMonto(item.montoPagado)}
                                 </TableCell>
                                 <TableCell className="text-right font-bold text-destructive">
-                                  ${Math.round(pendiente).toLocaleString()}
+                                  {formatMonto(pendiente)}
                                 </TableCell>
                                 <TableCell>
                                   <Badge variant={getEstadoBadgeVariant(item.estado)}>
@@ -423,13 +424,13 @@ export default function PagosView() {
                               {format(item.fecha, 'dd/MM/yyyy', { locale: es })}
                             </TableCell>
                             <TableCell className="text-right">
-                              ${Math.round(item.monto).toLocaleString()}
+                              {formatMonto(item.monto)}
                             </TableCell>
                             <TableCell className="text-right text-green-600">
-                              ${Math.round(item.montoPagado).toLocaleString()}
+                              {formatMonto(item.montoPagado)}
                             </TableCell>
                             <TableCell className="text-right font-bold text-destructive">
-                              ${Math.round(pendiente).toLocaleString()}
+                              {formatMonto(pendiente)}
                             </TableCell>
                             <TableCell>
                               <Badge variant={getEstadoBadgeVariant(item.estado)}>

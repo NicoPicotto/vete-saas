@@ -14,6 +14,7 @@ import { es } from 'date-fns/locale';
 import VentasPorMesChart from '@/components/dashboard/VentasPorMesChart';
 import DeudaEvolucionChart from '@/components/dashboard/DeudaEvolucionChart';
 import ConsultasPorEspecieChart from '@/components/dashboard/ConsultasPorEspecieChart';
+import { formatMonto } from '@/lib/utils';
 
 export default function DashboardView() {
   const { data: clientes = [], isLoading: isLoadingClientes } = useClientes();
@@ -129,7 +130,7 @@ export default function DashboardView() {
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalDeuda.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{formatMonto(totalDeuda)}</div>
           </CardContent>
         </Card>
       </div>

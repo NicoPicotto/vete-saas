@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { formatMonto } from '@/lib/utils';
 
 interface PagoParcialFormProps {
   open: boolean;
@@ -101,12 +102,12 @@ export function PagoParcialForm({
           <div className="grid grid-cols-2 gap-4 pt-2">
             <div>
               <p className="text-sm font-medium">Monto Total</p>
-              <p className="text-lg font-bold">${Math.round(itemPago.monto).toLocaleString()}</p>
+              <p className="text-lg font-bold">{formatMonto(itemPago.monto)}</p>
             </div>
             <div>
               <p className="text-sm font-medium">Pagado</p>
               <p className="text-lg font-bold text-green-600">
-                ${Math.round(itemPago.montoPagado).toLocaleString()}
+                {formatMonto(itemPago.montoPagado)}
               </p>
             </div>
           </div>
@@ -114,7 +115,7 @@ export function PagoParcialForm({
           <div className="pt-2 border-t">
             <p className="text-sm font-medium">Saldo Pendiente</p>
             <p className="text-2xl font-bold text-destructive">
-              ${Math.round(saldoPendiente).toLocaleString()}
+              {formatMonto(saldoPendiente)}
             </p>
           </div>
         </div>
@@ -145,7 +146,7 @@ export function PagoParcialForm({
               <p className="text-sm text-destructive">{errors.monto.message}</p>
             )}
             <p className="text-xs text-muted-foreground">
-              Máximo: ${Math.round(saldoPendiente).toLocaleString()}
+              Máximo: {formatMonto(saldoPendiente)}
             </p>
           </div>
 

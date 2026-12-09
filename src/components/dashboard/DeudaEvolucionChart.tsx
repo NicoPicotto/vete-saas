@@ -14,6 +14,7 @@ import { CreditCard } from 'lucide-react';
 import type { ItemPago } from '@/lib/types';
 import { subMonths, startOfMonth, endOfMonth, format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { formatMonto } from '@/lib/utils';
 
 interface Props {
   itemsPago: ItemPago[];
@@ -75,7 +76,7 @@ export default function DeudaEvolucionChart({ itemsPago }: Props) {
             />
             <Tooltip
               formatter={(value, name) => [
-                `$${Number(value).toLocaleString()}`,
+                formatMonto(Number(value)),
                 name === 'facturado' ? 'Facturado' : 'Cobrado',
               ]}
               labelStyle={{ fontWeight: 600 }}

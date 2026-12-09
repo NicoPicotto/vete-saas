@@ -42,3 +42,16 @@ export function parseFechaDB(fecha: string): Date {
   const [y, m, d] = fecha.slice(0, 10).split('-').map(Number)
   return new Date(y, m - 1, d, 12, 0, 0)
 }
+
+const formatoMonto = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 })
+const formatoCantidad = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 })
+
+/** Monto en pesos con formato argentino y sin centavos: 88038 → "$88.038" */
+export function formatMonto(monto: number): string {
+  return `$${formatoMonto.format(Number(monto) || 0)}`
+}
+
+/** Cantidad con formato argentino: 2.5 → "2,5", 48.5 → "48,5", 3 → "3" */
+export function formatCantidad(cantidad: number): string {
+  return formatoCantidad.format(Number(cantidad) || 0)
+}
