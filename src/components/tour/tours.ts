@@ -109,7 +109,7 @@ export const TOURS: Record<TourId, Tour> = {
         ancla: 'nav-configuracion',
         lado: 'right',
         titulo: 'Configuración',
-        texto: 'Los datos de tu clínica, tu color de marca, tu alias para cobrar y tu contraseña.',
+        texto: 'Los datos de tu clínica, tu color de marca, tu alias para cobrar, los recargos por débito y crédito, y tu contraseña.',
       },
       {
         ancla: 'ayuda',
@@ -215,7 +215,7 @@ export const TOURS: Record<TourId, Tour> = {
         lado: 'left',
         titulo: 'Registrar una venta',
         texto:
-          'Sumá productos del inventario o ítems sueltos (<em>"Baño y corte"</em>), elegí el método de pago (débito +5%, crédito +20%) y aplicá un descuento si querés. Si el cliente no paga todo, queda como deuda.',
+          'Sumá productos del inventario o ítems sueltos (<em>"Baño y corte"</em>), elegí el método de pago y aplicá un descuento si querés. Los recargos por débito y crédito los definís vos en Configuración. Si el cliente no paga todo, queda como deuda.',
       },
       {
         ancla: 'ventas-buscar',
@@ -326,6 +326,12 @@ export const TOURS: Record<TourId, Tour> = {
         ancla: 'config-cobro',
         titulo: 'Datos de cobro',
         texto: 'Si cargás tu alias o CBU, se agrega solo al final de cada estado de cuenta que mandes por WhatsApp.',
+      },
+      {
+        ancla: 'config-recargos',
+        titulo: 'Recargos',
+        texto:
+          'Vienen en 5% para débito y 20% para crédito. Cambialos por los que cobrás vos, o poné 0 si no cobrás recargo. Se aplican a las ventas nuevas.',
       },
       {
         ancla: 'config-seguridad',

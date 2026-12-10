@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ventaSchema, type VentaFormValues } from "@/lib/schemas";
@@ -50,7 +51,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Trash2, ShoppingCart, UserPlus, PenLine } from "lucide-react";
 import { useClientes, useCreateCliente } from "@/hooks/useClientes";
 import { useProductos } from "@/hooks/useProductos";
-import { calcularRecargo, calcularDescuento } from "@/services/ventas.service";
+import { useClinica } from "@/hooks/useClinica";
+import {
+   calcularRecargo,
+   calcularDescuento,
+   etiquetaMetodoPago,
+   formatPorcentaje,
+   porcentajeRecargo,
+   RECARGOS_POR_DEFECTO,
+} from "@/lib/ventas";
 import { ClienteForm } from "@/components/clientes/ClienteForm";
 
 interface CartItem {
@@ -90,6 +99,7 @@ export function VentaForm({
 }: VentaFormProps) {
    const { data: clientes = [] } = useClientes();
    const { data: productos = [] } = useProductos();
+   const { data: clinica } = useClinica({ refetchOnWindowFocus: true });
    const createClienteMutation = useCreateCliente();
 
    const [crearClienteOpen, setCrearClienteOpen] = useState(false);
@@ -260,8 +270,11 @@ export function VentaForm({
       0,
    );
 
-   // Calcular recargo según método de pago
-   const recargo = calcularRecargo(subtotal, metodoPago);
+   // Recargo según método de pago y los porcentajes de la clínica.
+   // Es sólo la vista previa: crear_venta aplica el porcentaje guardado en la base.
+   const recargos = clinica ?? RECARGOS_POR_DEFECTO;
+   const porcentajeMetodo = porcentajeRecargo(metodoPago, recargos);
+   const recargo = calcularRecargo(subtotal, porcentajeMetodo);
 
    // Calcular descuento en tiempo real
    const descuentoCalculado = aplicarDescuento
@@ -441,17 +454,30 @@ export function VentaForm({
                               <SelectValue placeholder='Seleccionar método de pago' />
                            </SelectTrigger>
                            <SelectContent>
-                              <SelectItem value='Contado'>
-                                 Contado (sin recargo)
-                              </SelectItem>
-                              <SelectItem value='Débito'>
-                                 Débito (+5%)
-                              </SelectItem>
-                              <SelectItem value='Crédito'>
-                                 Crédito (+20%)
-                              </SelectItem>
+                              {(["Contado", "Débito", "Crédito"] as const).map(
+                                 (metodo) => (
+                                    <SelectItem key={metodo} value={metodo}>
+                                       {etiquetaMetodoPago(
+                                          metodo,
+                                          porcentajeRecargo(metodo, recargos),
+                                       )}
+                                    </SelectItem>
+                                 ),
+                              )}
                            </SelectContent>
                         </Select>
+                        <p className='text-xs text-muted-foreground'>
+                           Los recargos se cambian en{" "}
+                           <Link
+                              to='/configuracion'
+                              target='_blank'
+                              rel='noopener'
+                              className='underline underline-offset-2 hover:text-foreground'
+                           >
+                              Configuración
+                           </Link>
+                           .
+                        </p>
                         {errors.metodoPago && (
                            <p className='text-sm text-red-500'>
                               {errors.metodoPago.message}
@@ -734,11 +760,8 @@ export function VentaForm({
                                        colSpan={4}
                                        className='text-right text-amber-700 font-medium'
                                     >
-                                       Recargo{" "}
-                                       {metodoPago === "Débito"
-                                          ? "(+5%)"
-                                          : "(+20%)"}
-                                       :
+                                       Recargo (+
+                                       {formatPorcentaje(porcentajeMetodo)}%):
                                     </TableCell>
                                     <TableCell className='text-right text-amber-700 font-medium'>
                                        {formatMonto(recargo)}

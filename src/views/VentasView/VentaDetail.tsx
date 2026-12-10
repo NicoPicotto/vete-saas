@@ -22,6 +22,7 @@ import { useCliente } from '@/hooks/useClientes';
 import { useProductos } from '@/hooks/useProductos';
 import type { EstadoPago } from '@/lib/types';
 import { formatMonto, formatCantidad } from '@/lib/utils';
+import { formatPorcentaje } from '@/lib/ventas';
 
 export default function VentaDetail() {
   const { id } = useParams<{ id: string }>();
@@ -146,8 +147,11 @@ export default function VentaDetail() {
               <p className="text-sm text-muted-foreground">Método de Pago</p>
               <p className="font-medium">
                 {venta.metodoPago}
-                {venta.metodoPago === 'Débito' && <span className="text-xs text-muted-foreground ml-1">(+5%)</span>}
-                {venta.metodoPago === 'Crédito' && <span className="text-xs text-muted-foreground ml-1">(+20%)</span>}
+                {venta.porcentajeRecargo > 0 && (
+                  <span className="text-xs text-muted-foreground ml-1">
+                    (+{formatPorcentaje(venta.porcentajeRecargo)}%)
+                  </span>
+                )}
               </p>
             </div>
             <div>

@@ -113,6 +113,36 @@ BEGIN
   RAISE NOTICE 'OK 14 — tours_vistos se guarda por clínica';
 END $$;
 
+-- ============ Recargos configurables por clínica (como A) ============
+DO $$
+DECLARE v_deb UUID; v_cred UUID;
+BEGIN
+  ASSERT (SELECT recargo_debito = 5 AND recargo_credito = 20 FROM public.clinicas WHERE id = auth.uid()),
+    'una clínica nueva debería tener recargos 5/20';
+  ASSERT (SELECT porcentaje_recargo FROM public.ventas
+          WHERE metodo_pago = 'Débito' AND notas = 'test') = 5, 'la venta de débito no guardó el 5%';
+
+  UPDATE public.clinicas SET recargo_debito = 10, recargo_credito = 0 WHERE id = auth.uid();
+  v_deb := public.crear_venta(NULL, now(), 'Débito', 0, NULL, true,
+    '[{"producto_id":null,"nombre":"Consulta","cantidad":1,"precio_unitario":1000}]'::jsonb);
+  v_cred := public.crear_venta(NULL, now(), 'Crédito', 0, NULL, true,
+    '[{"producto_id":null,"nombre":"Consulta","cantidad":1,"precio_unitario":1000}]'::jsonb);
+  ASSERT (SELECT total = 1100 AND porcentaje_recargo = 10 FROM public.ventas WHERE id = v_deb),
+    'crear_venta no usó el recargo de débito de la clínica (10%)';
+  ASSERT (SELECT total = 1000 AND porcentaje_recargo = 0 FROM public.ventas WHERE id = v_cred),
+    'crear_venta no usó el recargo de crédito de la clínica (0%)';
+  ASSERT (SELECT porcentaje_recargo FROM public.ventas
+          WHERE metodo_pago = 'Débito' AND notas = 'test') = 5, 'cambiar el recargo alteró una venta anterior';
+  RAISE NOTICE 'OK 20 — crear_venta usa los recargos de la clínica y cada venta guarda el suyo';
+
+  BEGIN
+    UPDATE public.clinicas SET recargo_credito = 150 WHERE id = auth.uid();
+    RAISE EXCEPTION 'debió fallar';
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'OK 21 — el recargo no puede superar el 100%%';
+  END;
+END $$;
+
 -- ============ Como clínica B ============
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}', true) \g /dev/null
 

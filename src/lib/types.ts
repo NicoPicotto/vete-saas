@@ -226,7 +226,8 @@ export interface Venta {
   fecha: Date;
   total: number; // Total FINAL con recargo incluido y descuento aplicado
   descuento: number; // Monto de descuento aplicado (0 si no hay)
-  metodoPago: MetodoPago; // Método de pago: Contado (sin recargo), Débito (+5%), Crédito (+20%)
+  metodoPago: MetodoPago; // Contado, Débito o Crédito
+  porcentajeRecargo: number; // Recargo (%) aplicado, tomado de la clínica al crear la venta
   estadoPago: EstadoPago;
   notas?: string;
   itemPagoId?: string; // ItemPago generado automáticamente
@@ -234,7 +235,7 @@ export interface Venta {
   items?: VentaItem[]; // Items de la venta (opcional, viene de JOIN)
 }
 
-export type VentaFormData = Omit<Venta, 'id' | 'fechaCreacion' | 'estadoPago' | 'total' | 'itemPagoId' | 'items'>;
+export type VentaFormData = Omit<Venta, 'id' | 'fechaCreacion' | 'estadoPago' | 'total' | 'porcentajeRecargo' | 'itemPagoId' | 'items'>;
 
 // Para el formulario de nueva venta (carrito)
 export interface VentaItemInput {
@@ -247,7 +248,7 @@ export interface VentaItemInput {
 export interface VentaFormInput {
   clienteId?: string; // Opcional para ventas al paso
   fecha: Date;
-  metodoPago: MetodoPago; // Método de pago con recargos
+  metodoPago: MetodoPago; // El recargo lo aplica crear_venta según la clínica
   notas?: string;
   items: VentaItemInput[];
   pagoCompleto?: boolean; // Si está marcado, se registra como pagado al 100%
@@ -289,13 +290,22 @@ export interface Clinica {
   colorPrimario?: string; // HEX, ej: #3B82F6 — color de la marca (botones y active states)
   aliasTransferencia?: string;   // Alias/CBU para transferencias (estado de cuenta)
   titularTransferencia?: string; // Titular de la cuenta
+  recargoDebito: number;         // Recargo (%) por pagar con débito (default 5)
+  recargoCredito: number;        // Recargo (%) por pagar con crédito (default 20)
   toursVistos: string[];         // Guías (tours) ya vistas — ver src/components/tour/tours.ts
   onboardingCompletado: boolean;
 }
 
 export type ClinicaFormData = Pick<
   Clinica,
-  'nombre' | 'direccion' | 'telefono' | 'colorPrimario' | 'aliasTransferencia' | 'titularTransferencia'
+  | 'nombre'
+  | 'direccion'
+  | 'telefono'
+  | 'colorPrimario'
+  | 'aliasTransferencia'
+  | 'titularTransferencia'
+  | 'recargoDebito'
+  | 'recargoCredito'
 >;
 
 // ============================================
