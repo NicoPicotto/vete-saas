@@ -324,6 +324,12 @@ const hexColor = z
   .optional()
   .or(z.literal(''));
 
+/** Recargo por método de pago: 0 a 100 (admite decimales, ej. 3,5) */
+const porcentajeRecargo = z
+  .number({ error: 'Ingresá un porcentaje (0 si no cobrás recargo)' })
+  .min(0, 'No puede ser negativo')
+  .max(100, 'No puede ser mayor a 100%');
+
 export const clinicaSchema = z.object({
   nombre: z
     .string()
@@ -350,6 +356,8 @@ export const clinicaSchema = z.object({
     .max(100, 'El titular no puede exceder 100 caracteres')
     .optional()
     .or(z.literal('')),
+  recargoDebito: porcentajeRecargo,
+  recargoCredito: porcentajeRecargo,
 });
 
 export type ClinicaFormValues = z.infer<typeof clinicaSchema>;

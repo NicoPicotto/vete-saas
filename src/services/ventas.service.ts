@@ -1,6 +1,5 @@
 import { supabase } from '@/lib/supabase';
 import type { Venta, VentaItem, VentaFormInput } from '@/lib/types';
-import { calcularDescuento, calcularRecargo } from '@/lib/ventas';
 
 // Tipos para las tablas de Supabase (snake_case)
 interface VentaDB {
@@ -10,6 +9,7 @@ interface VentaDB {
   total: number;
   descuento: number;
   metodo_pago: 'Contado' | 'Débito' | 'Crédito';
+  porcentaje_recargo: number; // Recargo (%) aplicado al crear la venta
   estado_pago: 'Pendiente' | 'Pagado Parcial' | 'Pagado';
   notas: string | null;
   item_pago_id: string | null;
@@ -50,6 +50,7 @@ const dbToVenta = (db: VentaDB, items?: VentaItemDB[]): Venta => ({
   total: db.total,
   descuento: db.descuento,
   metodoPago: db.metodo_pago,
+  porcentajeRecargo: Number(db.porcentaje_recargo ?? 0),
   estadoPago: db.estado_pago,
   notas: db.notas || undefined,
   itemPagoId: db.item_pago_id || undefined,
@@ -132,9 +133,6 @@ export const getVentaById = async (id: string): Promise<Venta> => {
 
   return dbToVenta(ventaData as VentaDB, (itemsData as VentaItemDB[]) || []);
 };
-
-// Cálculos compartidos (src/lib/ventas.ts) — re-exportados para VentaForm
-export { calcularDescuento, calcularRecargo };
 
 /**
  * Crear una nueva venta con sus items.

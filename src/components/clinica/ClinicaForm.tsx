@@ -1,7 +1,9 @@
+import type { ComponentProps } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { clinicaSchema, type ClinicaFormValues } from '@/lib/schemas';
 import type { Clinica } from '@/lib/types';
+import { RECARGOS_POR_DEFECTO } from '@/lib/ventas';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -64,6 +66,31 @@ function ColorPickerInput({ value, onChange, id, placeholder }: ColorPickerInput
 }
 
 // ============================================
+// PORCENTAJE INPUT (número con sufijo %)
+// ============================================
+
+interface PorcentajeInputProps extends ComponentProps<'input'> {
+  id: string;
+  label: string;
+  error?: string;
+}
+
+function PorcentajeInput({ id, label, error, ...inputProps }: PorcentajeInputProps) {
+  return (
+    <div className='space-y-2'>
+      <Label htmlFor={id}>{label}</Label>
+      <div className='relative'>
+        <Input id={id} type='number' inputMode='decimal' min={0} max={100} step='any' className='pr-8' {...inputProps} />
+        <span className='pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground'>
+          %
+        </span>
+      </div>
+      {error && <p className='text-sm text-destructive'>{error}</p>}
+    </div>
+  );
+}
+
+// ============================================
 // CLINICA FORM
 // ============================================
 
@@ -82,7 +109,7 @@ export function ClinicaForm({ defaultValues, onSubmit, isLoading, submitLabel = 
     formState: { errors },
   } = useForm<ClinicaFormValues>({
     resolver: zodResolver(clinicaSchema),
-    defaultValues: defaultValues ?? {},
+    defaultValues: { ...RECARGOS_POR_DEFECTO, ...defaultValues },
   });
 
   return (
@@ -172,6 +199,31 @@ export function ClinicaForm({ defaultValues, onSubmit, isLoading, submitLabel = 
         </div>
       </div>
 
+      {/* Recargos por método de pago */}
+      <div className='space-y-4' data-tour='config-recargos'>
+        <h3 className='text-sm font-medium text-muted-foreground uppercase tracking-wide'>
+          Recargos por método de pago
+        </h3>
+        <p className='text-sm text-muted-foreground'>
+          Se suman al total de la venta cuando el cliente paga con débito o crédito. Poné 0 si no cobrás recargo.
+        </p>
+
+        <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+          <PorcentajeInput
+            id='recargoDebito'
+            label='Débito'
+            error={errors.recargoDebito?.message}
+            {...register('recargoDebito', { valueAsNumber: true })}
+          />
+          <PorcentajeInput
+            id='recargoCredito'
+            label='Crédito'
+            error={errors.recargoCredito?.message}
+            {...register('recargoCredito', { valueAsNumber: true })}
+          />
+        </div>
+      </div>
+
       <Button type='submit' disabled={isLoading} className='w-full sm:w-auto'>
         {isLoading ? 'Guardando...' : submitLabel}
       </Button>
@@ -188,5 +240,7 @@ export function clinicaToFormValues(clinica: Clinica): Partial<ClinicaFormValues
     colorPrimario: clinica.colorPrimario ?? '',
     aliasTransferencia: clinica.aliasTransferencia ?? '',
     titularTransferencia: clinica.titularTransferencia ?? '',
+    recargoDebito: clinica.recargoDebito,
+    recargoCredito: clinica.recargoCredito,
   };
 }

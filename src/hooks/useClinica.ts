@@ -7,10 +7,15 @@ export const clinicaKeys = {
   all: ['clinica'] as const,
 };
 
-export const useClinica = () => {
+/**
+ * @param opciones.refetchOnWindowFocus volver a leer al regresar a la pestaña
+ *   (ej. el formulario de venta, por si cambiaron los recargos en Configuración)
+ */
+export const useClinica = (opciones?: { refetchOnWindowFocus?: boolean }) => {
   return useQuery({
     queryKey: clinicaKeys.all,
     queryFn: getClinica,
+    refetchOnWindowFocus: opciones?.refetchOnWindowFocus,
   });
 };
 

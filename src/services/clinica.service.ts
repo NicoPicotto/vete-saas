@@ -9,6 +9,8 @@ interface ClinicaDB {
   color_primario: string | null;
   alias_transferencia: string | null;
   titular_transferencia: string | null;
+  recargo_debito: number;
+  recargo_credito: number;
   tours_vistos: string[] | null;
   onboarding_completado: boolean;
 }
@@ -21,6 +23,8 @@ const dbToClinica = (db: ClinicaDB): Clinica => ({
   colorPrimario: db.color_primario || undefined,
   aliasTransferencia: db.alias_transferencia || undefined,
   titularTransferencia: db.titular_transferencia || undefined,
+  recargoDebito: Number(db.recargo_debito ?? 0),
+  recargoCredito: Number(db.recargo_credito ?? 0),
   toursVistos: db.tours_vistos ?? [],
   onboardingCompletado: db.onboarding_completado,
 });
@@ -60,6 +64,8 @@ export const updateClinica = async (formData: ClinicaFormData): Promise<Clinica>
       color_primario: formData.colorPrimario || null,
       alias_transferencia: formData.aliasTransferencia || null,
       titular_transferencia: formData.titularTransferencia || null,
+      recargo_debito: formData.recargoDebito,
+      recargo_credito: formData.recargoCredito,
       onboarding_completado: true,
     })
     .eq('id', userId)
